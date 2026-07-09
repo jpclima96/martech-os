@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diagnóstico Martech — Martech OS</title>
+<meta name="description" content="Descubra em 2 minutos onde sua operação de marketing está vazando dinheiro.">
+<!-- Open Graph: o card que aparece quando o link é compartilhado (WhatsApp/IG) -->
+<meta property="og:title" content="Qual é a sua nota em medição de marketing?">
+<meta property="og:description" content="6 perguntas, 2 minutos. Descubra onde sua operação está vazando dinheiro — e o gargalo nº 1 para consertar primeiro.">
+<meta property="og:type" content="website">
+<!-- og:image: suba um card 1200×630 junto com o app e descomente a linha abaixo -->
+<!-- <meta property="og:image" content="https://SEU-DOMINIO/og-card.png"> -->
+<style>
+  :root{
+    --bg:#EEF1F0; --card:#FFFFFF; --panel:#F6F8F7; --ink:#111A18; --strong:#0A100F;
+    --muted:#55635E; --faint:#7C8984; --line:rgba(17,26,24,.12); --accent:#0C7268;
+    --accent-soft:rgba(12,114,104,.10); --good:#2C8F63; --warn:#B07F1E; --crit:#C24A3A; --info:#2B6CB0;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    --body:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    --display:ui-serif,"Iowan Old Style",Palatino,Georgia,serif;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#0A0F0E; --card:#121A18; --panel:#161F1D; --ink:#E7ECEA; --strong:#F4F7F6;
+      --muted:#98A6A1; --faint:#74827D; --line:rgba(255,255,255,.11); --accent:#35C8B7;
+      --accent-soft:rgba(53,200,183,.13); --good:#48B681; --warn:#D3A241; --crit:#E4695A; --info:#63A4E0; }
+  }
+  *{box-sizing:border-box} html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.55;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:640px;margin:0 auto;padding:24px 20px 80px}
+  header{padding:26px 0 8px}
+  .brand{font-family:var(--mono);font-size:12.5px;letter-spacing:.05em;color:var(--muted);display:flex;align-items:center;gap:9px}
+  .brand .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+  .brand b{color:var(--strong)}
+  h1{font-family:var(--display);font-weight:600;font-size:clamp(1.7rem,5.5vw,2.4rem);line-height:1.08;letter-spacing:-.01em;color:var(--strong);margin:18px 0 10px;text-wrap:balance}
+  .lede{color:var(--muted);margin:0 0 26px;font-size:1.02rem}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:26px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 14px 34px -22px rgba(0,0,0,.3)}
+  .progress{height:5px;border-radius:4px;background:var(--panel);border:1px solid var(--line);overflow:hidden;margin-bottom:22px}
+  .progress i{display:block;height:100%;background:var(--accent);border-radius:4px;transition:width .35s ease}
+  .q-label{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin-bottom:10px}
+  .q-text{font-size:1.14rem;font-weight:650;color:var(--strong);margin:0 0 18px;line-height:1.35;text-wrap:balance}
+  .opts{display:flex;flex-direction:column;gap:10px}
+  .opt{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:11px;padding:13px 15px;cursor:pointer;background:var(--panel);transition:border-color .15s, background .15s;font-size:15.5px}
+  .opt:hover{border-color:var(--accent)}
+  .opt input{margin-top:3px;accent-color:var(--accent)}
+  .opt.sel{border-color:var(--accent);background:var(--accent-soft)}
+  .nav{display:flex;justify-content:space-between;margin-top:22px;gap:10px}
+  button{font-family:var(--body);font-size:15.5px;font-weight:600;border-radius:10px;padding:11px 22px;cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button.primary:disabled{opacity:.45;cursor:not-allowed}
+  button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .hidden{display:none}
+  /* email gate */
+  .gate input[type=text],.gate input[type=email]{width:100%;font-size:16px;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);margin-top:6px}
+  .gate label{font-size:13.5px;color:var(--muted);font-weight:600;display:block;margin-top:14px}
+  .fine{font-size:12.5px;color:var(--faint);margin-top:12px}
+  /* result */
+  .score-hero{text-align:center;padding:10px 0 6px}
+  .gauge{position:relative;width:190px;height:110px;margin:0 auto}
+  .gauge svg{width:100%;height:auto}
+  .score-num{font-family:var(--mono);font-weight:700;font-size:2.5rem;color:var(--strong);letter-spacing:-.02em;line-height:1}
+  .score-band{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin-top:6px}
+  .master{font-family:var(--display);font-size:1.22rem;color:var(--strong);margin:16px auto 0;max-width:34ch;line-height:1.35;text-wrap:balance}
+  .pillars{display:flex;flex-direction:column;gap:11px;margin:26px 0 4px}
+  .pl{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:baseline}
+  .pl .nm{font-size:14px;font-weight:600}
+  .pl .pc{font-family:var(--mono);font-size:13px;font-variant-numeric:tabular-nums;color:var(--muted)}
+  .track{grid-column:1/-1;height:7px;border-radius:5px;background:var(--panel);border:1px solid var(--line);overflow:hidden}
+  .fill{height:100%;border-radius:5px}
+  .gargalo{border-left:3px solid var(--crit);background:color-mix(in srgb,var(--crit) 7%,transparent);border-radius:0 11px 11px 0;padding:16px 18px;margin:22px 0}
+  .gargalo .k{font-family:var(--mono);font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--crit);margin-bottom:6px}
+  .gargalo p{margin:0;font-size:15px}
+  .wins{margin:18px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px}
+  .wins li{position:relative;padding-left:26px;font-size:15px}
+  .wins li::before{content:"→";position:absolute;left:2px;color:var(--accent);font-weight:700}
+  .cta{margin-top:26px;border:1px solid var(--accent);background:var(--accent-soft);border-radius:13px;padding:20px;text-align:center}
+  .cta h3{margin:0 0 6px;font-size:1.1rem;color:var(--strong)}
+  .cta p{margin:0 0 14px;font-size:14.5px;color:var(--muted)}
+  .cta a{display:inline-block;background:var(--accent);color:#fff;text-decoration:none;font-weight:650;border-radius:10px;padding:12px 26px;font-size:15.5px}
+  .print-btn{margin-top:14px;width:100%}
+  @media print{
+    body{background:#fff;color:#111}
+    .no-print,header .brand .dot{display:none!important}
+    .card{border:none;box-shadow:none;padding:0}
+  }
+  @media (prefers-reduced-motion: reduce){ .progress i{transition:none} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand"><span class="dot"></span><b>MARTECH&nbsp;OS</b><span>· diagnóstico gratuito</span></div>
+    <h1 id="title">Onde sua operação está vazando dinheiro?</h1>
+    <p class="lede" id="subtitle">6 perguntas, 2 minutos. Descubra sua nota de maturidade em martech e o seu gargalo nº 1.</p>
+  </header>
+
+  <div class="card">
+    <!-- QUIZ -->
+    <div id="quiz">
+      <div class="progress"><i id="bar" style="width:0%"></i></div>
+      <div class="q-label" id="qlabel"></div>
+      <p class="q-text" id="qtext"></p>
+      <div class="opts" id="opts" role="radiogroup"></div>
+      <div class="nav">
+        <button id="back" class="no-print">Voltar</button>
+        <button id="next" class="primary" disabled>Avançar</button>
+      </div>
+    </div>
+
+    <!-- EMAIL GATE -->
+    <div id="gate" class="gate hidden">
+      <div class="q-label">Quase lá</div>
+      <p class="q-text">Seu diagnóstico está pronto. Para onde enviamos o resultado?</p>
+      <label for="nm">Seu nome</label>
+      <input id="nm" type="text" autocomplete="name" placeholder="Maria">
+      <label for="em">Seu melhor e-mail</label>
+      <input id="em" type="email" autocomplete="email" placeholder="maria@exemplo.com">
+      <label class="opt" style="margin-top:16px;font-weight:400" for="lgpd">
+        <input id="lgpd" type="checkbox">
+        <span style="font-size:13.5px;color:var(--muted)">Concordo em receber meu diagnóstico e conteúdos sobre medição por e-mail. Posso cancelar quando quiser. (LGPD)</span>
+      </label>
+      <div class="nav"><button id="gback" class="no-print">Revisar respostas</button><button id="reveal" class="primary" disabled>Ver meu resultado</button></div>
+      <p class="fine">Seus dados não são vendidos nem compartilhados. Usamos apenas para enviar o diagnóstico e a nutrição que você autorizou.</p>
+    </div>
+
+    <!-- RESULT -->
+    <div id="result" class="hidden">
+      <div class="score-hero">
+        <div class="gauge" aria-hidden="true">
+          <svg viewBox="0 0 200 115">
+            <path d="M15 105 A 85 85 0 0 1 185 105" fill="none" stroke="var(--line)" stroke-width="13" stroke-linecap="round"/>
+            <path id="arc" d="M15 105 A 85 85 0 0 1 185 105" fill="none" stroke="var(--accent)" stroke-width="13" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100"/>
+          </svg>
+        </div>
+        <div class="score-num" id="score">–</div>
+        <div class="score-band" id="band"></div>
+        <p class="master" id="master"></p>
+      </div>
+      <div class="pillars" id="pillars"></div>
+      <div class="gargalo">
+        <div class="k">Seu gargalo nº 1</div>
+        <p id="gtext"></p>
+      </div>
+      <div class="q-label">3 vitórias rápidas para começar hoje</div>
+      <ul class="wins" id="wins"></ul>
+      <div class="cta no-print">
+        <h3>O Martech OS resolve isso em um fim de semana.</h3>
+        <p>Blueprint + templates prontos (Cockpit de Lançamento, Planilha-Cofre, UTM Builder) + os SOPs exatos para consertar seu gargalo.</p>
+        <a id="ctaLink" href="#">Quero o sistema completo → R$ 97</a>
+      </div>
+      <button class="print-btn no-print" onclick="window.print()">Baixar meu diagnóstico em PDF</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============ CONFIG (edite aqui) ============ */
+const CONFIG = {
+  // Webhook da sua ferramenta de e-mail (ActiveCampaign / RD / Brevo / n8n).
+  // Recebe POST JSON: {nome, email, modelo, score, banda, gargalo, pilares:{...}}
+  WEBHOOK_URL: "",           // ex.: "https://hooks.suaferramenta.com/xyz" — vazio = não envia
+  CHECKOUT_URL: "https://SEU-CHECKOUT-AQUI",  // link do R$97 (com UTM!)
+};
+/* ============================================= */
+
+const PILLARS = {
+  rastreamento: { nome:"Rastreamento & Atribuição", peso:.30 },
+  utm:          { nome:"UTM & Estrutura de dados", peso:.25 },
+  dashboards:   { nome:"Dashboards & Medição",     peso:.20 },
+  funil:        { nome:"Funil & Conversão",        peso:.13 },
+  social:       { nome:"Social & Conteúdo",        peso:.12 },
+};
+
+const QUESTIONS = [
+  { id:"perfil", pilar:null, label:"Perfil", texto:"Qual é o seu modelo hoje?",
+    opts:["Lançamento","Perpétuo","Recorrência / assinatura","Misto"] },
+  { id:"q1", pilar:"rastreamento", label:"Rastreamento · pergunta 1 de 5",
+    texto:"As vendas que o Meta Ads reporta batem com as da sua plataforma (Hotmart/Kiwify)?",
+    opts:["Nunca comparei","Nunca batem e não sei por quê","Divergem, mas sei mais ou menos a razão","Sei o papel de cada número e reconcilio toda semana"] },
+  { id:"q2", pilar:"utm", label:"UTM · pergunta 2 de 5",
+    texto:"Você sabe qual criativo específico gerou cada venda?",
+    opts:["Não faço ideia","Sei só por campanha","Sei por criativo na captação","Sim — minha UTM chega até o checkout"] },
+  { id:"q3", pilar:"dashboards", label:"Medição · pergunta 3 de 5",
+    texto:"Como você acompanha seus números?",
+    opts:["Não acompanho / só o saldo da plataforma","Planilha manual quando dá","Dashboard que vive desatualizado","Dashboard automático conectado aos dados"] },
+  { id:"q4", pilar:"funil", label:"Funil · pergunta 4 de 5",
+    texto:"Você conhece suas taxas de conversão por etapa (lead → checkout → venda)?",
+    opts:["Não","Só o faturamento final","Algumas etapas","Funil inteiro medido, com metas por etapa"] },
+  { id:"q5", pilar:"social", label:"Social · pergunta 5 de 5",
+    texto:"Existe um sistema por trás do seu conteúdo?",
+    opts:["Posto quando dá","Calendário informal","Calendário + pilares definidos","Sistema completo: pilares, teste de criativo e métrica"] },
+];
+
+const BANDS = [
+  { min:0,   nome:"Crítico",             cor:"var(--crit)", msg:"Você está decidindo no escuro — e pagando caro por isso." },
+  { min:30,  nome:"Em desenvolvimento",  cor:"var(--warn)", msg:"A base existe, mas os vazamentos estão te custando dinheiro todo mês." },
+  { min:60,  nome:"Sólido",              cor:"var(--good)", msg:"Acima da média — os ajustes agora são de precisão, não de fundação." },
+  { min:85.00001, nome:"Otimizado",      cor:"var(--info)", msg:"Operação de elite. Seu próximo ganho está em escala e margem." },
+];
+
+const GARGALO_COPY = {
+  rastreamento:"Seu rastreamento está quebrado ou não-verificado. Na prática: você paga o Meta para otimizar no escuro, e cada real de tráfego rende menos do que deveria. Este é o conserto com maior retorno imediato.",
+  utm:"Sem UTMs disciplinadas até o checkout, você não sabe qual criativo vende — só qual gera clique. Decisões de budget viram chute.",
+  dashboards:"Seus dados existem, mas não viram decisão. Sem um painel automático com metas, você descobre o problema semanas depois (e caro).",
+  funil:"Você conhece o faturamento, mas não onde ele vaza. Um funil sem taxas por etapa esconde o degrau que, consertado, paga o mês.",
+  social:"Seu conteúdo não opera como sistema: sem pilares, teste e métrica, o orgânico não alimenta o pago e cada post recomeça do zero.",
+};
+
+const WINS = {
+  rastreamento:[ "Rode uma compra de teste e confira se ela aparece na plataforma com origem preenchida.",
+    "Ative a integração nativa da sua plataforma com o Meta (liga Pixel + CAPI de uma vez).",
+    "Anote vendas da plataforma × conversões do Meta desta semana — essa razão é sua taxa de match." ],
+  utm:[ "Defina hoje a convenção: tudo minúsculo, sem acento, sem espaço.",
+    "Adicione src/sck (ou repasse de parâmetros) nos links de checkout.",
+    "Pare de digitar UTM na mão — monte uma planilha-builder com dropdowns." ],
+  dashboards:[ "Centralize vendas e investimento numa única planilha com uma linha por dia.",
+    "Conecte essa planilha ao Looker Studio (grátis) com 6 scorecards vs. meta.",
+    "Calcule sua margem real: receita − taxa da plataforma − reembolso − tráfego." ],
+  funil:[ "Desenhe seu funil em 4 caixas: visitantes → leads → checkout → venda.",
+    "Preencha a taxa de conversão de cada seta com os dados do último mês.",
+    "Circule a pior taxa — ela é seu foco do mês, ignore o resto." ],
+  social:[ "Defina 3–4 pilares de conteúdo e classifique os últimos 20 posts.",
+    "Identifique seus 3 posts com mais salvamentos — são candidatos a anúncio.",
+    "Crie um calendário simples: data, canal, pilar, gancho, CTA." ],
+};
+
+let step = 0;
+const answers = {};
+
+const $ = id => document.getElementById(id);
+
+function render(){
+  const q = QUESTIONS[step];
+  $("bar").style.width = (step / QUESTIONS.length * 100) + "%";
+  $("qlabel").textContent = q.label;
+  $("qtext").textContent = q.texto;
+  const box = $("opts"); box.innerHTML = "";
+  q.opts.forEach((t,i)=>{
+    const l = document.createElement("label");
+    l.className = "opt" + (answers[q.id]===i ? " sel" : "");
+    l.innerHTML = `<input type="radio" name="q" ${answers[q.id]===i?"checked":""}><span>${t}</span>`;
+    l.querySelector("input").addEventListener("change",()=>{ answers[q.id]=i; render(); });
+    box.appendChild(l);
+  });
+  $("back").style.visibility = step===0 ? "hidden":"visible";
+  $("next").disabled = answers[q.id]===undefined;
+  $("next").textContent = step===QUESTIONS.length-1 ? "Concluir" : "Avançar";
+}
+
+$("next").addEventListener("click",()=>{
+  if(step < QUESTIONS.length-1){ step++; render(); }
+  else { $("quiz").classList.add("hidden"); $("gate").classList.remove("hidden");
+         $("bar").style.width="100%"; window.scrollTo({top:0}); }
+});
+$("back").addEventListener("click",()=>{ if(step>0){ step--; render(); } });
+
+function gateCheck(){
+  const ok = $("nm").value.trim().length>1 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test($("em").value.trim()) && $("lgpd").checked;
+  $("reveal").disabled = !ok;
+}
+$("nm").addEventListener("input",gateCheck);
+$("em").addEventListener("input",gateCheck);
+$("lgpd").addEventListener("change",gateCheck);
+$("gback").addEventListener("click",()=>{ $("gate").classList.add("hidden"); $("quiz").classList.remove("hidden"); step=QUESTIONS.length-1; render(); });
+
+function computeScores(){
+  const per = {};
+  for(const q of QUESTIONS){
+    if(!q.pilar) continue;
+    per[q.pilar] = (answers[q.id] ?? 0) / 3 * 100;   // 1 pergunta por pilar na versão grátis
+  }
+  let total = 0;
+  for(const k in PILLARS) total += per[k]*PILLARS[k].peso;
+  // gargalo: menor score; desempate pelo maior peso
+  const gargalo = Object.keys(per).sort((a,b)=> per[a]-per[b] || PILLARS[b].peso-PILLARS[a].peso)[0];
+  return { per, total: Math.round(total), gargalo };
+}
+
+$("reveal").addEventListener("click", async ()=>{
+  const { per, total, gargalo } = computeScores();
+  const band = [...BANDS].reverse().find(b=> total>=b.min);
+  const nome = $("nm").value.trim(), email = $("em").value.trim();
+  const modelo = QUESTIONS[0].opts[answers["perfil"]];
+
+  // envia o lead (fire-and-forget; stateless: nada é armazenado aqui)
+  if(CONFIG.WEBHOOK_URL){
+    try{ fetch(CONFIG.WEBHOOK_URL,{ method:"POST", headers:{"Content-Type":"application/json"},
+      keepalive:true,  // garante o envio mesmo se a aba fechar logo depois
+      body: JSON.stringify({ nome, email, modelo, score: total, banda: band.nome,
+        gargalo: PILLARS[gargalo].nome, pilares: per, consentimento_lgpd: true,
+        consentimento_ts: new Date().toISOString() }) }); }catch(e){}
+  }
+
+  $("gate").classList.add("hidden");
+  $("result").classList.remove("hidden");
+  $("title").textContent = `${nome}, aqui está o seu diagnóstico.`;
+  $("subtitle").textContent = `Modelo: ${modelo}. Resultado calculado sobre 5 pilares ponderados.`;
+  $("score").textContent = total;
+  $("band").textContent = band.nome;
+  $("band").style.color = band.cor;
+  $("arc").style.stroke = band.cor;
+  $("arc").setAttribute("stroke-dasharray", `${total} 100`);
+  $("master").textContent = band.msg;
+
+  const pb = $("pillars"); pb.innerHTML="";
+  for(const k of Object.keys(PILLARS)){
+    const v = Math.round(per[k]);
+    const cor = v<30?"var(--crit)":v<60?"var(--warn)":"var(--good)";
+    pb.insertAdjacentHTML("beforeend",
+      `<div class="pl"><span class="nm">${PILLARS[k].nome}</span><span class="pc">${v}%</span>
+       <div class="track"><div class="fill" style="width:${v}%;background:${cor}"></div></div></div>`);
+  }
+  $("gtext").innerHTML = `<b>${PILLARS[gargalo].nome}.</b> ${GARGALO_COPY[gargalo]}`;
+  const w = $("wins"); w.innerHTML="";
+  WINS[gargalo].forEach(t=> w.insertAdjacentHTML("beforeend",`<li>${t}</li>`));
+  $("ctaLink").href = CONFIG.CHECKOUT_URL +
+    (CONFIG.CHECKOUT_URL.includes("?")?"&":"?") +
+    "utm_source=diagnostico&utm_medium=organic&utm_campaign=martechos_tripwire&utm_content=resultado_" + gargalo;
+  window.scrollTo({top:0,behavior:"smooth"});
+});
+
+render();
+</script>
+</body>
+</html>
