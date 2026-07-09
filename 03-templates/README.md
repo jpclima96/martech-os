@@ -16,6 +16,13 @@ Google Sheets (HUB de dados) ──▶ Looker Studio (VISUALIZAÇÃO)
 - O Looker lê o Sheets por conexão nativa (gratuita).
 - O Notion organiza o trabalho do dia a dia e não recebe dado bruto.
 
+## ⚠️ Nota de locale (Google Sheets)
+
+As fórmulas das specs usam nomes em **PT-BR** (`SE`, `SOMASES`, `CONT.SES`). Em conta Google
+com idioma inglês elas quebram (`IF`, `SUMIFS`, `COUNTIFS`). Construa os masters numa conta
+PT-BR e adicione ao LEIA-ME de cada planilha: *"se as fórmulas mostrarem erro, mude o idioma
+da planilha em Arquivo → Configurações → Português (Brasil)"*.
+
 ## Regra dos 30 minutos
 
 Cada template deve ser **clonável e utilizável em menos de 30 minutos**, com:
