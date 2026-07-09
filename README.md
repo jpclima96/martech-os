@@ -10,7 +10,8 @@
 - **É** um produto martech produtizado: blueprint estratégico + templates prontos + SOPs + diagnóstico.
 - **É** IP + configuração de ferramentas que você já usa (Google Sheets, Looker Studio, Notion).
 - **NÃO é** um SaaS. Nada é hospedado por nós, nenhum dado seu passa pela gente.
-- **NÃO é** curso. É sistema pronto para clonar, conectar e usar em menos de 30 minutos.
+- **NÃO é** curso. É sistema pronto: cada template clona e conecta em menos de 30 minutos,
+  e o sistema completo entra no ar em um fim de semana (ver `00-comece-aqui.md`).
 
 ## Modelo de negócio
 
@@ -24,6 +25,7 @@
 ## Mapa do repositório
 
 ```
+00-comece-aqui.md  → O guia de implementação do comprador (o fim de semana, na ordem certa)
 01-blueprint/      → A estratégia: mapa do stack, árvore de KPI, taxonomia UTM, reconciliação
 02-sops/           → Os 4 playbooks operacionais (setup, cockpit, criativo, relatório)
 03-templates/      → Especificações de construção dos templates (Sheets, Notion, Looker)

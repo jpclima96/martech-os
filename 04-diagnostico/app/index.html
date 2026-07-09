@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Diagnóstico Martech — Martech OS</title>
 <meta name="description" content="Descubra em 2 minutos onde sua operação de marketing está vazando dinheiro.">
+<!-- Open Graph: o card que aparece quando o link é compartilhado (WhatsApp/IG) -->
+<meta property="og:title" content="Qual é a sua nota em medição de marketing?">
+<meta property="og:description" content="6 perguntas, 2 minutos. Descubra onde sua operação está vazando dinheiro — e o gargalo nº 1 para consertar primeiro.">
+<meta property="og:type" content="website">
+<!-- og:image: suba um card 1200×630 junto com o app e descomente a linha abaixo -->
+<!-- <meta property="og:image" content="https://SEU-DOMINIO/og-card.png"> -->
 <style>
   :root{
     --bg:#EEF1F0; --card:#FFFFFF; --panel:#F6F8F7; --ink:#111A18; --strong:#0A100F;
@@ -109,8 +115,12 @@
       <input id="nm" type="text" autocomplete="name" placeholder="Maria">
       <label for="em">Seu melhor e-mail</label>
       <input id="em" type="email" autocomplete="email" placeholder="maria@exemplo.com">
-      <div class="nav"><span></span><button id="reveal" class="primary" disabled>Ver meu resultado</button></div>
-      <p class="fine">Sem spam. Você recebe o diagnóstico e, de vez em quando, material sobre medição para infoprodutores. Cancele quando quiser.</p>
+      <label class="opt" style="margin-top:16px;font-weight:400" for="lgpd">
+        <input id="lgpd" type="checkbox">
+        <span style="font-size:13.5px;color:var(--muted)">Concordo em receber meu diagnóstico e conteúdos sobre medição por e-mail. Posso cancelar quando quiser. (LGPD)</span>
+      </label>
+      <div class="nav"><button id="gback" class="no-print">Revisar respostas</button><button id="reveal" class="primary" disabled>Ver meu resultado</button></div>
+      <p class="fine">Seus dados não são vendidos nem compartilhados. Usamos apenas para enviar o diagnóstico e a nutrição que você autorizou.</p>
     </div>
 
     <!-- RESULT -->
@@ -245,11 +255,13 @@ $("next").addEventListener("click",()=>{
 $("back").addEventListener("click",()=>{ if(step>0){ step--; render(); } });
 
 function gateCheck(){
-  const ok = $("nm").value.trim().length>1 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test($("em").value.trim());
+  const ok = $("nm").value.trim().length>1 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test($("em").value.trim()) && $("lgpd").checked;
   $("reveal").disabled = !ok;
 }
 $("nm").addEventListener("input",gateCheck);
 $("em").addEventListener("input",gateCheck);
+$("lgpd").addEventListener("change",gateCheck);
+$("gback").addEventListener("click",()=>{ $("gate").classList.add("hidden"); $("quiz").classList.remove("hidden"); step=QUESTIONS.length-1; render(); });
 
 function computeScores(){
   const per = {};
@@ -273,8 +285,10 @@ $("reveal").addEventListener("click", async ()=>{
   // envia o lead (fire-and-forget; stateless: nada é armazenado aqui)
   if(CONFIG.WEBHOOK_URL){
     try{ fetch(CONFIG.WEBHOOK_URL,{ method:"POST", headers:{"Content-Type":"application/json"},
+      keepalive:true,  // garante o envio mesmo se a aba fechar logo depois
       body: JSON.stringify({ nome, email, modelo, score: total, banda: band.nome,
-        gargalo: PILLARS[gargalo].nome, pilares: per }) }); }catch(e){}
+        gargalo: PILLARS[gargalo].nome, pilares: per, consentimento_lgpd: true,
+        consentimento_ts: new Date().toISOString() }) }); }catch(e){}
   }
 
   $("gate").classList.add("hidden");

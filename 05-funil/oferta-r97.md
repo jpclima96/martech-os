@@ -28,8 +28,12 @@
 4. **A pilha** (tabela acima, item a item, com print de cada template).
 5. **Para quem é / não é** (honestidade filtra reembolso): é para infoprodutor/gestor que roda
    tráfego; NÃO é curso de tráfego, NÃO é mágica sem implementação.
-6. **Garantia**: 7 dias incondicional (obrigatória por lei) — estenda para 14 e transforme em argumento.
-7. **FAQ**: "preciso saber programar?" (não) · "funciona com Kiwify?" (sim) · "quanto tempo p/ implementar?" (1 fim de semana com os SOPs).
+6. **Garantia**: **14 dias incondicional** — o dobro do que a lei exige (7), e diga isso:
+   "confio tanto no sistema que dobro a garantia legal". Padronizada em TODO o funil (página,
+   checkout, e-mails).
+7. **FAQ**: "preciso saber programar?" (não) · "funciona com Kiwify?" (sim) · "quanto tempo p/
+   implementar?" (**cada template conecta em <30 min; o sistema completo, um fim de semana
+   guiado pelo Comece Aqui** — prometa isso, nunca "30 minutos e pronto").
 8. **CTA final** com urgência real (preço de lançamento ou bônus com prazo — nunca escassez falsa).
 
 ## Order bumps (no checkout)

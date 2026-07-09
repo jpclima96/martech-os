@@ -13,7 +13,7 @@ Tráfego → Diagnóstico (lead) → Nutrição → R$97 → Consultoria
 | 1 | CPL do diagnóstico | investimento ÷ leads do quiz | R$ 3–10 |
 | 2 | Conclusão do quiz | resultados vistos ÷ inícios | > 60% |
 | 3 | Lead → R$97 (30d) | compradores ÷ leads | 2–5% |
-| 4 | **Taxa de auto-liquidação** | **receita R$97 ÷ gasto em ads** | **≥ 0,8** |
+| 4 | **Taxa de auto-liquidação** | **receita LÍQUIDA do R$97 ÷ gasto em ads** | **≥ 0,8** |
 | 5 | Take rate do order bump | bumps ÷ compras | 15–30% |
 | 6 | Reembolso | reembolsos ÷ vendas | < 8% |
 | 7 | R$97 → consultoria (90d) | clientes ÷ compradores | 3–8% |
@@ -22,6 +22,11 @@ Tráfego → Diagnóstico (lead) → Nutrição → R$97 → Consultoria
 \* Faixas de partida para calibrar — substituir por dados reais após as primeiras centenas de leads.
 
 ## A métrica que governa: auto-liquidação
+
+> ⚠️ **Coma sua própria comida:** a receita da fórmula é **LÍQUIDA** — após taxa da plataforma
+> (~10%) e reembolsos. Vendas de afiliado ficam FORA da conta (não têm gasto de ads seu — a
+> comissão de 50% é o "CAC" delas). Auto-liquidação calculada no bruto é exatamente o ROAS de
+> mentira que o OS ensina o cliente a não usar.
 
 - **≥ 1,0** → o tráfego é grátis: escale o budget.
 - **0,7–1,0** → sustentável se a conversão p/ consultoria estiver na faixa: escale com cautela.
