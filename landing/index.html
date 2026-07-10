@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Martech OS — Pare de decidir no escuro nos seus lançamentos</title>
+<meta name="description" content="O sistema de medição pré-pronto para infoprodutores: rastreamento, reconciliação e cockpit de lançamento. Entre na lista de fundadores.">
+<meta property="og:title" content="O Meta diz 312. A Hotmart diz 341. Em quem você acredita?">
+<meta property="og:description" content="O Martech OS conserta o rastreamento dos seus lançamentos — pixel, UTM até o checkout e cockpit em tempo real. Lista de fundadores aberta.">
+<meta property="og:type" content="website">
+<!-- og:image: suba um card 1200×630 e descomente -->
+<!-- <meta property="og:image" content="https://SEU-DOMINIO/og-landing.png"> -->
+<style>
+  :root{
+    --bg:#EEF1F0; --card:#FFFFFF; --panel:#F6F8F7; --ink:#111A18; --strong:#0A100F;
+    --muted:#55635E; --faint:#7C8984; --line:rgba(17,26,24,.12); --line-strong:rgba(17,26,24,.2);
+    --accent:#0C7268; --accent-soft:rgba(12,114,104,.10); --accent-line:rgba(12,114,104,.34);
+    --good:#2C8F63; --warn:#B07F1E; --crit:#C24A3A;
+    --shadow:0 1px 2px rgba(17,26,24,.05),0 14px 34px -20px rgba(17,26,24,.3);
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    --body:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    --display:ui-serif,"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+    --measure:64ch; --pad:clamp(20px,5vw,52px);
+  }
+  @media (prefers-color-scheme:dark){:root{
+    --bg:#0A0F0E; --card:#121A18; --panel:#161F1D; --ink:#E7ECEA; --strong:#F4F7F6;
+    --muted:#98A6A1; --faint:#74827D; --line:rgba(255,255,255,.11); --line-strong:rgba(255,255,255,.2);
+    --accent:#35C8B7; --accent-soft:rgba(53,200,183,.13); --accent-line:rgba(53,200,183,.4);
+    --good:#48B681; --warn:#D3A241; --crit:#E4695A;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 20px 44px -24px rgba(0,0,0,.7);
+  }}
+  :root[data-theme="light"]{--bg:#EEF1F0;--card:#FFFFFF;--panel:#F6F8F7;--ink:#111A18;--strong:#0A100F;--muted:#55635E;--faint:#7C8984;--line:rgba(17,26,24,.12);--line-strong:rgba(17,26,24,.2);--accent:#0C7268;--accent-soft:rgba(12,114,104,.10);--accent-line:rgba(12,114,104,.34);--good:#2C8F63;--warn:#B07F1E;--crit:#C24A3A;--shadow:0 1px 2px rgba(17,26,24,.05),0 14px 34px -20px rgba(17,26,24,.3);}
+  :root[data-theme="dark"]{--bg:#0A0F0E;--card:#121A18;--panel:#161F1D;--ink:#E7ECEA;--strong:#F4F7F6;--muted:#98A6A1;--faint:#74827D;--line:rgba(255,255,255,.11);--line-strong:rgba(255,255,255,.2);--accent:#35C8B7;--accent-soft:rgba(53,200,183,.13);--accent-line:rgba(53,200,183,.4);--good:#48B681;--warn:#D3A241;--crit:#E4695A;--shadow:0 1px 2px rgba(0,0,0,.4),0 20px 44px -24px rgba(0,0,0,.7);}
+
+  *{box-sizing:border-box} html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.6;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1060px;margin:0 auto;padding:0 var(--pad)}
+  .measure{max-width:var(--measure)}
+  ::selection{background:var(--accent-soft)}
+
+  /* topbar */
+  .topbar{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid var(--line)}
+  .topbar .row{display:flex;align-items:center;justify-content:space-between;gap:14px;max-width:1060px;margin:0 auto;padding:12px var(--pad)}
+  .brand{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:13px;letter-spacing:.03em}
+  .brand .dot{width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px var(--accent-soft);flex:none}
+  .brand b{color:var(--strong)}
+  .btn{font-family:var(--body);font-weight:650;border-radius:11px;padding:12px 22px;cursor:pointer;border:1px solid var(--accent);background:var(--accent);color:#fff;font-size:15.5px;text-decoration:none;display:inline-block;text-align:center;transition:transform .12s ease,filter .12s ease}
+  .btn:hover{filter:brightness(1.06);transform:translateY(-1px)}
+  .btn.ghost{background:transparent;color:var(--accent)}
+  .btn.sm{padding:9px 16px;font-size:14px}
+  .topbar .btn{padding:9px 18px;font-size:14.5px}
+
+  /* hero */
+  .hero{padding:clamp(44px,8vw,88px) 0 clamp(30px,5vw,56px)}
+  .hero-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:clamp(24px,5vw,52px);align-items:center}
+  .eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);display:inline-flex;align-items:center;gap:9px}
+  .eyebrow::before{content:"";width:22px;height:1px;background:var(--accent-line)}
+  h1{font-family:var(--display);font-weight:600;font-size:clamp(2.15rem,5.6vw,3.5rem);line-height:1.05;letter-spacing:-.015em;color:var(--strong);margin:18px 0 0;text-wrap:balance}
+  h1 em{font-style:italic;color:var(--accent)}
+  .sub{font-size:clamp(1.05rem,2.2vw,1.22rem);color:var(--muted);margin:20px 0 0;max-width:52ch;line-height:1.5}
+  .hero-cta{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:28px}
+  .hero-cta .btn{padding:14px 26px;font-size:16px}
+  .proof{font-family:var(--mono);font-size:12.5px;color:var(--faint);margin-top:16px;display:flex;align-items:center;gap:8px}
+  .proof b{color:var(--muted)}
+
+  /* recon panel */
+  .recon{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:var(--shadow)}
+  .recon .cap{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);margin-bottom:14px}
+  .src{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:11px 14px;border-radius:10px;background:var(--panel);border:1px solid var(--line);margin-bottom:9px}
+  .src .l{font-family:var(--mono);font-size:11.5px;letter-spacing:.03em;color:var(--muted);text-transform:uppercase}
+  .src .n{font-family:var(--mono);font-weight:600;font-variant-numeric:tabular-nums;font-size:1.05rem;color:var(--crit)}
+  .truth{text-align:center;padding:16px;border-radius:12px;background:var(--accent-soft);border:1px solid var(--accent-line);margin-top:4px}
+  .truth .n{font-family:var(--mono);font-weight:700;font-variant-numeric:tabular-nums;font-size:1.8rem;color:var(--accent);line-height:1}
+  .truth .l{font-family:var(--mono);font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-top:7px}
+
+  /* sections */
+  section{padding:clamp(40px,6vw,72px) 0;border-top:1px solid var(--line)}
+  .kicker{font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin-bottom:14px}
+  h2{font-family:var(--display);font-weight:600;font-size:clamp(1.6rem,3.8vw,2.4rem);letter-spacing:-.01em;color:var(--strong);margin:0 0 8px;line-height:1.12;text-wrap:balance}
+  p{margin:0 0 1.05em}
+  .lead-p{font-size:1.08rem;color:var(--muted);max-width:var(--measure)}
+  strong{color:var(--strong);font-weight:650}
+
+  .agita{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:26px}
+  .agita .c{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;box-shadow:var(--shadow)}
+  .agita .c .ic{font-size:1.4rem}
+  .agita .c h3{margin:12px 0 6px;font-size:1.05rem;color:var(--strong)}
+  .agita .c p{margin:0;font-size:14.5px;color:var(--muted)}
+
+  /* VSL slot */
+  .vsl{margin-top:26px;aspect-ratio:16/9;width:100%;border-radius:16px;border:1px dashed var(--line-strong);background:var(--panel);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--faint);text-align:center;padding:20px}
+  .vsl .play{width:64px;height:64px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px -8px var(--accent)}
+  .vsl .play svg{width:26px;height:26px;fill:#fff;margin-left:4px}
+  .vsl small{font-family:var(--mono);font-size:11px;letter-spacing:.05em}
+
+  /* value stack */
+  .stack{border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:var(--shadow);background:var(--card);margin-top:8px}
+  .stack .item{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:15px 20px;border-bottom:1px solid var(--line)}
+  .stack .item .t{font-weight:600;color:var(--ink)}
+  .stack .item .t small{display:block;font-weight:400;color:var(--muted);font-size:13px;margin-top:2px}
+  .stack .item .v{font-family:var(--mono);font-variant-numeric:tabular-nums;color:var(--faint);white-space:nowrap;text-decoration:line-through;text-decoration-color:var(--line-strong)}
+  .stack .total{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:20px;background:var(--panel)}
+  .stack .total .lbl{font-family:var(--mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+  .stack .total .old{font-family:var(--mono);text-decoration:line-through;color:var(--faint);font-size:1.05rem}
+  .price-row{display:flex;align-items:baseline;gap:12px;justify-content:center;margin-top:22px;flex-wrap:wrap}
+  .price-row .founder{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);border:1px solid var(--accent-line);padding:5px 11px;border-radius:999px}
+  .price{font-family:var(--display);font-size:clamp(2.6rem,7vw,3.6rem);color:var(--strong);line-height:1;letter-spacing:-.02em}
+  .price small{font-family:var(--mono);font-size:.9rem;color:var(--muted);letter-spacing:0}
+
+  /* fit lists */
+  .fit{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:8px}
+  .fit .col{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;box-shadow:var(--shadow)}
+  .fit ul{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:11px}
+  .fit li{position:relative;padding-left:28px;font-size:15px;line-height:1.45}
+  .fit .yes li::before{content:"✓";position:absolute;left:2px;color:var(--good);font-weight:700}
+  .fit .no li::before{content:"✕";position:absolute;left:3px;color:var(--crit);font-weight:700}
+  .fit h3{margin:0;font-size:1.05rem;color:var(--strong)}
+
+  /* guarantee */
+  .guar{display:flex;gap:20px;align-items:center;background:var(--card);border:1px solid var(--accent-line);border-radius:16px;padding:24px;box-shadow:var(--shadow);margin-top:8px}
+  .guar .seal{flex:none;width:76px;height:76px;border-radius:50%;border:2px solid var(--accent);display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--accent);font-family:var(--mono);line-height:1}
+  .guar .seal b{font-size:1.5rem}
+  .guar .seal span{font-size:9px;letter-spacing:.08em;text-transform:uppercase;margin-top:2px}
+  .guar p{margin:0;font-size:15px;color:var(--muted)}
+  .guar p b{color:var(--strong)}
+
+  /* faq */
+  details{border:1px solid var(--line);border-radius:12px;background:var(--card);margin-bottom:10px;overflow:hidden}
+  details summary{cursor:pointer;padding:16px 20px;font-weight:600;color:var(--strong);list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px}
+  details summary::-webkit-details-marker{display:none}
+  details summary::after{content:"+";font-family:var(--mono);color:var(--accent);font-size:1.3rem;transition:transform .2s}
+  details[open] summary::after{transform:rotate(45deg)}
+  details .a{padding:0 20px 18px;color:var(--muted);font-size:15px}
+
+  /* form / CTA final */
+  .cta-final{background:linear-gradient(180deg,var(--accent-soft),transparent),var(--card);border:1px solid var(--accent-line);border-radius:20px;padding:clamp(26px,5vw,44px);box-shadow:var(--shadow);text-align:center;margin-top:8px}
+  .cta-final h2{margin-bottom:12px}
+  .cta-final .lead-p{margin:0 auto 24px}
+  form{max-width:420px;margin:0 auto;text-align:left}
+  form label{font-size:13px;font-weight:600;color:var(--muted);display:block;margin-top:14px}
+  form input[type=text],form input[type=email]{width:100%;font-size:16px;padding:13px 15px;border-radius:11px;border:1px solid var(--line);background:var(--panel);color:var(--ink);margin-top:6px;font-family:var(--body)}
+  form input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+  .consent{display:flex;gap:10px;align-items:flex-start;margin-top:16px;font-size:13px;color:var(--muted)}
+  .consent input{margin-top:3px;accent-color:var(--accent);flex:none}
+  form .btn{width:100%;margin-top:18px;padding:15px;font-size:16.5px}
+  form .btn:disabled{opacity:.45;cursor:not-allowed}
+  .fine{font-size:12px;color:var(--faint);text-align:center;margin-top:12px}
+  .success{text-align:center;padding:20px 0}
+  .success .check{width:66px;height:66px;border-radius:50%;background:var(--accent-soft);border:1px solid var(--accent-line);display:flex;align-items:center;justify-content:center;margin:0 auto 16px}
+  .success .check svg{width:30px;height:30px;stroke:var(--accent);fill:none;stroke-width:3}
+  .success h3{font-family:var(--display);font-size:1.5rem;color:var(--strong);margin:0 0 8px}
+  .success p{color:var(--muted);margin:0 auto;max-width:38ch}
+
+  /* sticky mobile cta */
+  .sticky{position:fixed;left:0;right:0;bottom:0;z-index:40;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:11px var(--pad);display:none;justify-content:space-between;align-items:center;gap:12px}
+  .sticky.show{display:flex}
+  .sticky .p{font-family:var(--mono);font-size:13px;color:var(--muted)}
+  .sticky .p b{color:var(--strong)}
+
+  footer{border-top:1px solid var(--line);padding:30px 0 90px;color:var(--faint);font-size:12.5px;font-family:var(--mono)}
+  footer b{color:var(--muted)}
+
+  .hidden{display:none!important}
+  @media (max-width:820px){ .hero-grid{grid-template-columns:1fr} .recon{order:-1} }
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto} *{transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="row">
+    <div class="brand"><span class="dot"></span><b>MARTECH&nbsp;OS</b></div>
+    <a href="#lista" class="btn sm">Entrar na lista</a>
+  </div>
+</div>
+
+<header class="hero wrap">
+  <div class="hero-grid">
+    <div>
+      <span class="eyebrow">Para infoprodutores que rodam tráfego</span>
+      <h1>O Meta diz 312.<br>A Hotmart diz 341.<br>Em quem você <em>acredita?</em></h1>
+      <p class="sub">O Martech OS é o sistema de medição pré-pronto que conserta o rastreamento dos seus lançamentos: pixel, UTM até o checkout, reconciliação e um cockpit em tempo real. Pare de decidir orçamento no escuro.</p>
+      <div class="hero-cta">
+        <a href="#lista" class="btn">Quero entrar na lista de fundadores</a>
+        <a id="diagLink" href="#" class="btn ghost hidden">Fazer o diagnóstico grátis</a>
+      </div>
+      <div class="proof"><span>◆</span> <b>Condição de fundador</b> · vagas limitadas na abertura</div>
+    </div>
+    <aside class="recon" aria-label="Exemplo de reconciliação">
+      <div class="cap">O mesmo lançamento, 3 números</div>
+      <div class="src"><span class="l">Meta Ads</span><span class="n">312</span></div>
+      <div class="src"><span class="l">GA4</span><span class="n">287</span></div>
+      <div class="src"><span class="l">Hotmart</span><span class="n">341</span></div>
+      <div class="truth"><div class="n">R$&nbsp;341</div><div class="l">Fonte única de verdade</div></div>
+    </aside>
+  </div>
+</header>
+
+<main>
+  <!-- AGITAÇÃO -->
+  <section id="problema">
+    <div class="wrap measure">
+      <div class="kicker">O custo de decidir no escuro</div>
+      <h2>Todo real que você investe sem medir certo é um real apostado no palpite.</h2>
+      <p class="lead-p">O checkout do infoproduto mora em domínio de terceiro. Isso quebra o pixel e a UTM — e de repente ninguém sabe qual criativo vendeu, qual público converteu, ou se o lançamento deu lucro de verdade.</p>
+    </div>
+    <div class="wrap">
+      <div class="agita">
+        <div class="c"><div class="ic">🎯</div><h3>Budget no criativo errado</h3><p>Sem atribuição até a venda, você escala pelo que teve mais clique — não pelo que teve mais venda.</p></div>
+        <div class="c"><div class="ic">📉</div><h3>Lançamento sem cockpit</h3><p>No carrinho aberto você reage tarde, colando planilha à mão enquanto o CPL sobe.</p></div>
+        <div class="c"><div class="ic">🪞</div><h3>ROAS de mentira</h3><p>O ROAS que você comemora ignora taxa da plataforma e reembolso. Às vezes o "lucro" era prejuízo.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- A VIRADA -->
+  <section id="solucao">
+    <div class="wrap measure">
+      <div class="kicker">A virada</div>
+      <h2>Não é mais uma ferramenta. É o sistema que faltava.</h2>
+      <p class="lead-p">O Martech OS instala a <strong>camada de medição</strong> por cima das ferramentas que você já usa (Meta, GA4, Hotmart/Kiwify) e entrega, pronto para clonar, o que levaria meses para montar: rastreamento à prova de bala, dashboards conectados e os playbooks exatos para operar.</p>
+    </div>
+    <div class="wrap">
+      <div class="vsl" role="img" aria-label="Espaço para o vídeo de demonstração">
+        <div class="play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div>
+        <div>Veja o Cockpit de Lançamento em 90 segundos</div>
+        <small>[ slot de vídeo — inserir embed da VSL aqui ]</small>
+      </div>
+    </div>
+  </section>
+
+  <!-- PILHA DE VALOR -->
+  <section id="oferta">
+    <div class="wrap measure">
+      <div class="kicker">O que você recebe</div>
+      <h2>9 peças que trabalham como um sistema só.</h2>
+    </div>
+    <div class="wrap" style="max-width:760px">
+      <div class="stack">
+        <div class="item"><span class="t">⭐ Cockpit de Lançamento <small>Painel Looker em tempo real, com semáforo de metas</small></span><span class="v">R$ 297</span></div>
+        <div class="item"><span class="t">Painel Perpétuo / Relatório Mensal <small>White-label, pronto para entregar ao cliente</small></span><span class="v">R$ 197</span></div>
+        <div class="item"><span class="t">Planilha-Cofre com reconciliação <small>O hub que faz Meta, GA4 e plataforma conversarem</small></span><span class="v">R$ 197</span></div>
+        <div class="item"><span class="t">UTM Builder + taxonomia oficial <small>Dropdowns à prova de erro humano</small></span><span class="v">R$ 97</span></div>
+        <div class="item"><span class="t">Calculadora de Margem Real <small>ROAS de verdade, descontando taxa e reembolso</small></span><span class="v">R$ 97</span></div>
+        <div class="item"><span class="t">Planner de Lançamento <small>Metas, fases e budget na conta de trás pra frente</small></span><span class="v">R$ 97</span></div>
+        <div class="item"><span class="t">Workspace de Operação (Notion) <small>Calendário, KPI tracker, SOPs e base de clientes</small></span><span class="v">R$ 197</span></div>
+        <div class="item"><span class="t">Os 4 SOPs <small>Setup, cockpit, teste de criativo e relatório mensal</small></span><span class="v">R$ 297</span></div>
+        <div class="item"><span class="t">Diagnóstico completo <small>25 perguntas + roteiro de implementação personalizado</small></span><span class="v">R$ 197</span></div>
+        <div class="total"><span class="lbl">Valor total</span><span class="old">R$ 1.673</span></div>
+      </div>
+      <div class="price-row">
+        <span class="founder">Condição de fundador</span>
+        <span class="price">R$ 97 <small>pagamento único</small></span>
+      </div>
+      <p class="fine" style="margin-top:14px">A abertura acontece em breve. A lista de fundadores garante o preço e entra primeiro.</p>
+      <div style="text-align:center;margin-top:18px"><a href="#lista" class="btn">Garantir minha condição de fundador</a></div>
+    </div>
+  </section>
+
+  <!-- PARA QUEM É -->
+  <section id="fit">
+    <div class="wrap measure">
+      <div class="kicker">Honestidade primeiro</div>
+      <h2>Isto é para você? (Às vezes não é — tudo bem.)</h2>
+    </div>
+    <div class="wrap">
+      <div class="fit">
+        <div class="col"><h3>É para você se…</h3><ul class="yes">
+          <li>Você é infoprodutor ou gestor de tráfego e faz lançamento ou perpétuo</li>
+          <li>Vende por Hotmart, Kiwify, Eduzz ou similar</li>
+          <li>Está cansado de números que não batem entre Meta e plataforma</li>
+          <li>Topa implementar um fim de semana para nunca mais decidir no escuro</li>
+        </ul></div>
+        <div class="col"><h3>NÃO é para você se…</h3><ul class="no">
+          <li>Procura um curso de tráfego do zero (isto é medição, não mídia)</li>
+          <li>Quer mágica sem colocar a mão (é sistema, exige implementação)</li>
+          <li>Ainda não vende nada online (volte quando tiver dados para medir)</li>
+        </ul></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- GARANTIA -->
+  <section id="garantia">
+    <div class="wrap" style="max-width:760px">
+      <div class="guar">
+        <div class="seal" aria-hidden="true"><b>14</b><span>dias</span></div>
+        <p><b>Garantia incondicional de 14 dias — o dobro do que a lei exige.</b> Clonou, implementou e não fez sentido pra você? Devolvemos cada centavo, sem pergunta. Confiamos tanto no sistema que dobramos a garantia legal.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section id="faq">
+    <div class="wrap measure">
+      <div class="kicker">Perguntas frequentes</div>
+      <h2>O que costuma travar antes de entrar.</h2>
+      <div style="margin-top:22px">
+        <details><summary>Preciso saber programar?</summary><div class="a">Não. Tudo é clonar template pronto (Google Sheets, Looker, Notion) e seguir checklists. Se você sabe fazer uma cópia de planilha, você consegue.</div></details>
+        <details><summary>Funciona com Kiwify / Eduzz?</summary><div class="a">Sim. O sistema cobre Hotmart, Kiwify, Eduzz e similares — o SOP de rastreamento tem o passo a passo de cada uma para levar a UTM até o checkout.</div></details>
+        <details><summary>Quanto tempo leva para implementar?</summary><div class="a">Cada template conecta em menos de 30 minutos. O sistema completo entra no ar em um fim de semana, guiado pelo roteiro "Comece Aqui" — sábado o rastreamento, domingo os dashboards.</div></details>
+        <details><summary>E se eu travar no meio?</summary><div class="a">Todo comprador tem a opção de Setup Guiado (implementação assistida) e, para quem quer tudo feito, a consultoria done-for-you. Mas a maioria resolve sozinho com os SOPs.</div></details>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA FINAL / FORM -->
+  <section id="lista">
+    <div class="wrap" style="max-width:640px">
+      <div class="cta-final">
+        <div id="formWrap">
+          <div class="kicker" style="justify-content:center;display:flex">Lista de fundadores</div>
+          <h2>Entre antes da abertura.</h2>
+          <p class="lead-p">Deixe seu melhor e-mail. Você será avisado na abertura com a <strong>condição de fundador</strong> — preço garantido e prioridade de acesso.</p>
+          <form id="waitlist" novalidate>
+            <label for="nome">Seu nome</label>
+            <input id="nome" type="text" autocomplete="name" placeholder="Maria">
+            <label for="email">Seu melhor e-mail</label>
+            <input id="email" type="email" autocomplete="email" placeholder="maria@exemplo.com">
+            <label class="consent" for="lgpd">
+              <input id="lgpd" type="checkbox">
+              <span>Concordo em receber o aviso de abertura e conteúdos sobre medição por e-mail. Posso cancelar quando quiser. (LGPD)</span>
+            </label>
+            <button id="submit" class="btn" type="submit" disabled>Garantir minha condição de fundador</button>
+            <p class="fine">Seus dados não são vendidos nem compartilhados. Só usamos para te avisar na abertura.</p>
+          </form>
+        </div>
+        <div id="success" class="success hidden">
+          <div class="check" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12l6 6L20 6"/></svg></div>
+          <h3>Você está na lista! 🎉</h3>
+          <p id="successMsg">Avisaremos no seu e-mail assim que a abertura começar — com a condição de fundador garantida. Fique de olho na caixa de entrada.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="sticky" id="sticky">
+  <span class="p"><b>R$ 97</b> · condição de fundador</span>
+  <a href="#lista" class="btn sm">Entrar na lista</a>
+</div>
+
+<footer class="wrap">
+  <div>MARTECH OS · Analytics + Social OS para infoprodutores</div>
+  <div style="margin-top:5px">Sistema de medição pré-pronto · <b>não é curso, não é SaaS</b> · rastreamento, reconciliação e cockpit de lançamento</div>
+</footer>
+
+<script>
+/* ============ CONFIG (edite aqui) ============ */
+const CONFIG = {
+  PIXEL_ID: "",              // ID do Pixel do Meta. Vazio = não carrega (dev). Ex.: "123456789012345"
+  LEAD_WEBHOOK_URL: "",      // Webhook da sua ferramenta de e-mail (ActiveCampaign/RD/Brevo/n8n). Recebe POST JSON.
+  DIAGNOSTICO_URL: "",       // Link do diagnóstico grátis. Preenchido = mostra o CTA secundário no hero.
+};
+/* ============================================= */
+
+/* --- Meta Pixel (só inicializa se houver ID) --- */
+(function(){
+  if(!CONFIG.PIXEL_ID) return;
+  !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+    n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
+    n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
+    t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script',
+    'https://connect.facebook.net/en_US/fbevents.js');
+  fbq('init', CONFIG.PIXEL_ID);
+  fbq('track', 'PageView');
+})();
+function track(event, params){ try{ if(window.fbq) fbq('track', event, params||{}); }catch(e){} }
+
+/* --- Captura de UTM da URL (comendo nossa própria comida) --- */
+const UTM = (function(){
+  const p = new URLSearchParams(location.search), o = {};
+  ["utm_source","utm_medium","utm_campaign","utm_content","utm_term"].forEach(k=>{ if(p.get(k)) o[k]=p.get(k); });
+  try{ // persiste para sobreviver à navegação por âncora / refresh
+    if(Object.keys(o).length) sessionStorage.setItem("mos_utm", JSON.stringify(o));
+    else { const s = sessionStorage.getItem("mos_utm"); if(s) return JSON.parse(s); }
+  }catch(e){}
+  return o;
+})();
+
+/* --- CTA secundário do diagnóstico (se configurado) --- */
+if(CONFIG.DIAGNOSTICO_URL){
+  const dl = document.getElementById("diagLink");
+  const q = new URLSearchParams(UTM).toString();
+  dl.href = CONFIG.DIAGNOSTICO_URL + (q ? (CONFIG.DIAGNOSTICO_URL.includes("?")?"&":"?")+q : "");
+  dl.classList.remove("hidden");
+}
+
+/* --- ViewContent quando o usuário chega na oferta --- */
+if("IntersectionObserver" in window){
+  let fired=false;
+  const io = new IntersectionObserver((es)=>{ es.forEach(e=>{ if(e.isIntersecting && !fired){ fired=true; track("ViewContent",{content_name:"oferta_r97"}); io.disconnect(); } }); },{threshold:.4});
+  const ofe = document.getElementById("oferta"); if(ofe) io.observe(ofe);
+}
+
+/* --- Sticky CTA aparece após o hero --- */
+const sticky = document.getElementById("sticky");
+if("IntersectionObserver" in window){
+  const hero = document.querySelector(".hero");
+  new IntersectionObserver((es)=>{ es.forEach(e=> sticky.classList.toggle("show", !e.isIntersecting)); },{threshold:0})
+    .observe(hero);
+}
+
+/* --- Formulário de lista de espera --- */
+const $ = id => document.getElementById(id);
+function validEmail(v){ return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v); }
+function check(){ $("submit").disabled = !($("nome").value.trim().length>1 && validEmail($("email").value.trim()) && $("lgpd").checked); }
+["nome","email"].forEach(id=> $(id).addEventListener("input",check));
+$("lgpd").addEventListener("change",check);
+
+$("waitlist").addEventListener("submit", function(ev){
+  ev.preventDefault();
+  if($("submit").disabled) return;
+  const nome = $("nome").value.trim(), email = $("email").value.trim();
+  const payload = { nome, email, lista:"fundadores", ...UTM,
+    consentimento_lgpd:true, consentimento_ts:new Date().toISOString(),
+    pagina:"landing", ts:new Date().toISOString() };
+
+  track("Lead", { content_name:"lista_fundadores" });
+
+  if(CONFIG.LEAD_WEBHOOK_URL){
+    try{ fetch(CONFIG.LEAD_WEBHOOK_URL,{ method:"POST", headers:{"Content-Type":"application/json"},
+      keepalive:true, body: JSON.stringify(payload) }); }catch(e){}
+  }
+
+  $("formWrap").classList.add("hidden");
+  $("success").classList.remove("hidden");
+  $("success").scrollIntoView({behavior:"smooth",block:"center"});
+});
+</script>
+</body>
+</html>
