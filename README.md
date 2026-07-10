@@ -31,8 +31,23 @@
 03-templates/      → Especificações de construção dos templates (Sheets, Notion, Looker)
 04-diagnostico/    → O quiz: perguntas, lógica de score, estrutura do PDF e o app stateless
 05-funil/          → Oferta R$97, sequência de nutrição e métricas do funil
+landing/           → Landing de vendas / lista de fundadores (destino da mídia paga)
+entrega/           → Área de membros: o que o cliente recebe (URL não-listada)
+web/               → Como hospedar as superfícies e preencher os CONFIG
 docs/              → Documento de estratégia consolidado (HTML navegável)
 ```
+
+## Superfícies web (o funil, na prática)
+
+```
+Mídia paga → landing/ (lista de fundadores) ─┐
+                                             ├→ nutrição → [checkout futuro] → entrega/
+Orgânico → 04-diagnostico/app/ (lead) ───────┘
+```
+
+Todas são HTML único self-contained. Setup e CONFIG em `web/README.md`.
+> **Estado atual:** sem gateway de pagamento — o CTA da landing é **lista de espera / pré-venda**.
+> O checkout entra depois; a área de membros (`entrega/`) já está pronta para ser entregue por URL não-listada.
 
 ## Ordem de implementação (para o comprador do OS)
 
