@@ -12,18 +12,14 @@
 <!-- og:image: suba um card 1200×630 junto com o app e descomente a linha abaixo -->
 <!-- <meta property="og:image" content="https://SEU-DOMINIO/og-card.png"> -->
 <style>
+  /* Design system clay/editorial — light-only (mesmo da landing) */
   :root{
-    --bg:#EEF1F0; --card:#FFFFFF; --panel:#F6F8F7; --ink:#111A18; --strong:#0A100F;
-    --muted:#55635E; --faint:#7C8984; --line:rgba(17,26,24,.12); --accent:#0C7268;
-    --accent-soft:rgba(12,114,104,.10); --good:#2C8F63; --warn:#B07F1E; --crit:#C24A3A; --info:#2B6CB0;
+    --bg:#EDEAE4; --card:#FFFFFF; --panel:#F4ECE2; --ink:#1B1815; --strong:#141210;
+    --muted:#7C756B; --faint:#A89F94; --line:rgba(27,24,21,.12); --accent:#BC5A3C;
+    --accent-soft:rgba(188,90,60,.10); --good:#4E7A52; --warn:#B07F1E; --crit:#B84A34; --info:#3E6E8C;
     --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
-    --body:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-    --display:ui-serif,"Iowan Old Style",Palatino,Georgia,serif;
-  }
-  @media (prefers-color-scheme: dark){
-    :root{ --bg:#0A0F0E; --card:#121A18; --panel:#161F1D; --ink:#E7ECEA; --strong:#F4F7F6;
-      --muted:#98A6A1; --faint:#74827D; --line:rgba(255,255,255,.11); --accent:#35C8B7;
-      --accent-soft:rgba(53,200,183,.13); --good:#48B681; --warn:#D3A241; --crit:#E4695A; --info:#63A4E0; }
+    --body:-apple-system,system-ui,"Helvetica Neue","Segoe UI",Arial,sans-serif;
+    --display:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
   }
   *{box-sizing:border-box} html{-webkit-text-size-adjust:100%}
   body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.55;-webkit-font-smoothing:antialiased}
@@ -34,18 +30,18 @@
   .brand b{color:var(--strong)}
   h1{font-family:var(--display);font-weight:600;font-size:clamp(1.7rem,5.5vw,2.4rem);line-height:1.08;letter-spacing:-.01em;color:var(--strong);margin:18px 0 10px;text-wrap:balance}
   .lede{color:var(--muted);margin:0 0 26px;font-size:1.02rem}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:26px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 14px 34px -22px rgba(0,0,0,.3)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:clamp(24px,4vw,34px);box-shadow:0 1px 2px rgba(27,24,21,.04),0 18px 40px -26px rgba(27,24,21,.30)}
   .progress{height:5px;border-radius:4px;background:var(--panel);border:1px solid var(--line);overflow:hidden;margin-bottom:22px}
   .progress i{display:block;height:100%;background:var(--accent);border-radius:4px;transition:width .35s ease}
   .q-label{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin-bottom:10px}
   .q-text{font-size:1.14rem;font-weight:650;color:var(--strong);margin:0 0 18px;line-height:1.35;text-wrap:balance}
   .opts{display:flex;flex-direction:column;gap:10px}
-  .opt{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:11px;padding:13px 15px;cursor:pointer;background:var(--panel);transition:border-color .15s, background .15s;font-size:15.5px}
+  .opt{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:14px;padding:14px 16px;cursor:pointer;background:var(--panel);transition:border-color .15s, background .15s;font-size:15.5px}
   .opt:hover{border-color:var(--accent)}
   .opt input{margin-top:3px;accent-color:var(--accent)}
   .opt.sel{border-color:var(--accent);background:var(--accent-soft)}
   .nav{display:flex;justify-content:space-between;margin-top:22px;gap:10px}
-  button{font-family:var(--body);font-size:15.5px;font-weight:600;border-radius:10px;padding:11px 22px;cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+  button{font-family:var(--body);font-size:15.5px;font-weight:600;border-radius:999px;padding:12px 24px;cursor:pointer;border:1px solid var(--line-strong,rgba(27,24,21,.18));background:var(--card);color:var(--ink)}
   button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
   button.primary:disabled{opacity:.45;cursor:not-allowed}
   button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
