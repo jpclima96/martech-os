@@ -1,0 +1,98 @@
+# Architecture
+
+Martech OS implements the five-layer model from
+[*The AI Marketing Stack: Layers, Data Flows and What Each Part Does*](https://resources.rework.com/libraries/ai-for-marketing/ai-marketing-stack)
+(Rework, 2026) for one concrete use case — **lead → qualification → nurture** — in the setting of a
+small agency running the stack for an SMB client.
+
+> *"Models are easy to rent. Clean inputs, reliable connections and clear rules are what you actually
+> have to build."* — the article. This project puts its effort exactly there.
+
+## The loop
+
+```mermaid
+flowchart LR
+    SIM["L0 · Simulated world<br/>SMB business, planted truth,<br/>planted data-quality traps"]
+
+    subgraph STACK["AI marketing stack"]
+        direction LR
+        L1["L1 · Data collection<br/>tracking plan · contracts<br/>consent · quarantine"]
+        L2["L2 · Customer record<br/>dbt on DuckDB<br/>identity resolution"]
+        L3["L3 · Models<br/>lead propensity score"]
+        L4["L4 · Activation<br/>reverse ETL<br/>write-back rules"]
+        L5["L5 · Measurement<br/>pre-registered holdout<br/>incrementality"]
+        L1 --> L2 --> L3 --> L4 --> L5
+    end
+
+    SIM --> L1
+    L5 -. "outcomes" .-> L1
+    L5 -. "retraining data" .-> L3
+    SIM -. "ground truth<br/>(evaluation only)" .-> L5
+```
+
+Layer 5 is not the end: its output flows back into layers 1 and 3, as in the article.
+
+## Module map
+
+| Layer | Article job | Code | CLI |
+|---|---|---|---|
+| L0 Simulated world | — (the business itself) | [`src/martech_os/simulator`](../src/martech_os/simulator) | `mos simulate` |
+| L1 Data collection | Capture events and records from every touchpoint | [`src/martech_os/collection`](../src/martech_os/collection) | `mos collect` |
+| L2 Customer record | Unify and govern one profile per person | [`warehouse/dbt`](../warehouse) | `mos transform` / `make dbt` |
+| L3 Models | Predict, classify and generate | [`src/martech_os/scoring`](../src/martech_os/scoring) | `mos score` |
+| L4 Activation | Put model output into channels and workflows | [`src/martech_os/activation`](../src/martech_os/activation) | `mos activate` |
+| L5 Measurement | Judge what worked and feed it back | [`src/martech_os/measurement`](../src/martech_os/measurement) | `mos measure` |
+
+`mos demo` (or `make demo`) runs every layer in order and stops at the first failure.
+The layer registry in `src/martech_os/layers.py` is the single source of truth for this table.
+
+## The anchor use case, end to end
+
+Adapted from the article's own walk-through ("the model is one step in seven"):
+
+| # | Step | Layer | What happens here |
+|---|---|---|---|
+| 1 | Collect | L1 | Form fills, page views, email events and ad costs arrive with consent flags and UTMs, validated against data contracts. |
+| 2 | Resolve | L2 | Events are matched to one person (normalised email/phone → identity graph); consent attaches to the profile. |
+| 3 | Score | L3 | A propensity model reads recent behaviour and writes a score + reason code per lead. |
+| 4 | Sync | L3 → L4 | Scores are written to dedicated CRM fields and to the email tool, under write-back rules. |
+| 5 | Act | L4 | Eligible, consented leads get the AI nurture sequence; a randomised holdout gets the standard path. |
+| 6 | Measure | L5 | Conversion of treated vs. holdout leads, against a pre-registered analysis plan. |
+| 7 | Feed back | L5 → L1/L3 | Outcomes become training data for the next model version. |
+
+## Design principles
+
+1. **Ground truth is quarantined.** The simulator writes the planted causal effect to a separate area.
+   Only the L5 *evaluation* step may read it — the pipeline itself must discover the effect the way a
+   real team would. ([ADR 0002](adr/0002-synthetic-data-planted-truth.md))
+2. **Contracts at every handoff.** The article: *"Most stacks fail at the handoffs."* Each boundary
+   (simulator → L1, L1 → L2, L3 → L4) has an explicit contract and a test.
+3. **Everything regenerable.** Data lives in `data/` (git-ignored); `make demo` rebuilds it from a
+   seed. No credentials, no cloud bill. ([ADR 0001](adr/0001-local-first-stack.md))
+4. **Measurement decides.** No result is reported without its holdout comparison and confidence
+   interval. ([ADR 0003](adr/0003-measurement-showcase.md))
+
+## The article's pitfalls, and where they are handled
+
+| Pitfall (article) | Handled in |
+|---|---|
+| Buying models before fixing data | L2 — identity resolution and tests gate the model inputs |
+| No owner for the handoffs | Contracts + owners in the tracking plan and the system-of-record matrix |
+| Scores nobody uses | L4 — every score maps to a routing decision |
+| Overwriting the CRM | L4 — dedicated fields, logged batches, rollback |
+| Measuring without a holdout | L5 — pre-registered holdout, naive vs. incremental side by side |
+| Ignoring partial access | L2 — documented data coverage per source |
+| Tool sprawl | One stack, one repo, one command |
+| Skipping governance | L1 — consent captured with every event; L4 consent gate |
+
+## Tech stack
+
+| Concern | Choice |
+|---|---|
+| Language | Python 3.11 |
+| Warehouse | DuckDB (local), BigQuery target sketched in `warehouse/dbt/profiles.yml` |
+| Transformation | dbt (dbt-duckdb) |
+| Modelling / stats | scikit-learn, statsmodels, SciPy |
+| Contracts | JSON Schema generated from a YAML tracking plan |
+| Dashboard | Streamlit (Step 6) |
+| CI | GitHub Actions: ruff, sqlfluff, pytest, full pipeline run, dbt build |

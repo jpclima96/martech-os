@@ -1,0 +1,20 @@
+# No secrets here. The local DuckDB path is injected by `mos` (MOS_DUCKDB_PATH);
+# the default works when dbt is run from the repository root (`make dbt`).
+martech_os:
+  target: local
+  outputs:
+    local:
+      type: duckdb
+      path: "{{ env_var('MOS_DUCKDB_PATH', 'data/warehouse.duckdb') }}"
+      threads: 4
+
+    # Optional cloud target — same models, run on BigQuery.
+    # Usage: install dbt-bigquery, authenticate with `gcloud auth application-default login`,
+    # set GCP_PROJECT, then `dbt build --target bigquery ...`.
+    # bigquery:
+    #   type: bigquery
+    #   method: oauth
+    #   project: "{{ env_var('GCP_PROJECT') }}"
+    #   dataset: martech_os
+    #   location: US
+    #   threads: 4
