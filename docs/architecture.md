@@ -24,7 +24,9 @@ flowchart LR
         L1 --> L2 --> L3 --> L4 --> L5
     end
 
-    SIM --> L1
+    SIM -- "phase 1: history +<br/>launch leads to day 7" --> L1
+    L4 -- "assignments<br/>(treatment / holdout)" --> SIM
+    SIM -- "phase 2: outcome of<br/>the assigned arm" --> L1
     L5 -. "outcomes" .-> L1
     L5 -. "retraining data" .-> L3
     SIM -. "ground truth<br/>(evaluation only)" .-> L5
@@ -32,12 +34,17 @@ flowchart LR
 
 Layer 5 is not the end: its output flows back into layers 1 and 3, as in the article.
 
+The simulated world is a **closed loop**. It emits each launch lead's behaviour only up to the
+decision moment. L3 scores, L4 randomises, and only then does the world reveal the outcome of the
+arm each lead was assigned. The stack decides before the outcome exists, as in production.
+([ADR 0004](adr/0004-closed-loop-simulation.md), [simulator](simulator.md))
+
 ## Module map
 
 | Layer | Article job | Code | CLI |
 |---|---|---|---|
 | L0 Simulated world | — (the business itself) | [`src/martech_os/simulator`](../src/martech_os/simulator) | `mos simulate` |
-| L1 Data collection | Capture events and records from every touchpoint | [`src/martech_os/collection`](../src/martech_os/collection) | `mos collect` |
+| L1 Data collection | Capture events and records from every touchpoint | [`src/martech_os/collection`](../src/martech_os/collection) + [`tracking/`](../tracking) | `mos collect` · `mos contracts generate\|check` |
 | L2 Customer record | Unify and govern one profile per person | [`warehouse/dbt`](../warehouse) | `mos transform` / `make dbt` |
 | L3 Models | Predict, classify and generate | [`src/martech_os/scoring`](../src/martech_os/scoring) | `mos score` |
 | L4 Activation | Put model output into channels and workflows | [`src/martech_os/activation`](../src/martech_os/activation) | `mos activate` |
@@ -45,6 +52,15 @@ Layer 5 is not the end: its output flows back into layers 1 and 3, as in the art
 
 `mos demo` (or `make demo`) runs every layer in order and stops at the first failure.
 The layer registry in `src/martech_os/layers.py` is the single source of truth for this table.
+
+## Where the data lives
+
+| Path | Written by | Read by |
+|---|---|---|
+| `tracking/` (committed) | humans (`tracking_plan.yaml`, `utm_vocabulary.yaml`) → `mos contracts generate` (`contracts/`) | L0 (to emit valid data), L1 (to validate) |
+| `data/landing/` | L0 — source exports, as the tools would deliver them | L1 |
+| `data/warehouse.duckdb` | L1 (`raw` schema), L2 (dbt models), L3–L4 | L2–L5, dashboard |
+| `data/truth.duckdb` | L0 only | L0 and the L5 evaluation only (architecture test) |
 
 ## The anchor use case, end to end
 
@@ -93,6 +109,6 @@ Adapted from the article's own walk-through ("the model is one step in seven"):
 | Warehouse | DuckDB (local), BigQuery target sketched in `warehouse/dbt/profiles.yml` |
 | Transformation | dbt (dbt-duckdb) |
 | Modelling / stats | scikit-learn, statsmodels, SciPy |
-| Contracts | JSON Schema generated from a YAML tracking plan |
+| Contracts | JSON Schema (draft-07, SchemaVer) generated from a YAML tracking plan; `fastjsonschema` ([data contracts](data-contracts.md)) |
 | Dashboard | Streamlit (Step 6) |
 | CI | GitHub Actions: ruff, sqlfluff, pytest, full pipeline run, dbt build |

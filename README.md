@@ -10,8 +10,9 @@ built in.**
 
 🇧🇷 [Leia em português](README.pt-BR.md)
 
-> 🚧 **Built in public, one layer per pull request.** Step 0 (foundation) is done; the layers land in
-> order — see the [roadmap](docs/roadmap.md).
+> 🚧 **Built in public, one layer per pull request.** Steps 0–1 are done: the foundation, the
+> simulated business and the collection layer. The rest land in order — see the
+> [roadmap](docs/roadmap.md).
 
 ## Why this project
 
@@ -45,8 +46,8 @@ flowchart LR
 
 | Layer | What it demonstrates | Status |
 |---|---|---|
-| **L0** Simulated world | Seeded SMB business, planted causal effect, planted data-quality traps | ⏳ Step 1 |
-| **L1** Data collection | Tracking plan, data contracts (JSON Schema), validation + quarantine, consent, UTM governance | ⏳ Step 1 |
+| **L0** Simulated world | Seeded B2B SaaS business, closed loop, potential outcomes with a planted heterogeneous effect, 20+ planted data-quality traps | ✅ Step 1 |
+| **L1** Data collection | Tracking plan → versioned JSON Schema contracts, GA4 export shape, validation + quarantine reconciled against the trap ledger, UTM audit | ✅ Step 1 |
 | **L2** Customer record | dbt layering, identity resolution, model contracts, tests, system-of-record matrix | ⏳ Step 2 |
 | **L3** Models | Lead propensity with temporal validation, calibration and a model card | ⏳ Step 3 |
 | **L4** Activation | Reverse ETL with dedicated fields, logged/reversible batches, consent gate, holdout | ⏳ Step 4 |
@@ -55,6 +56,27 @@ flowchart LR
 Every pitfall the article lists — models before clean data, scores nobody uses, overwriting the CRM,
 measuring without a holdout — is demonstrated and guarded against.
 [How each one is handled →](docs/architecture.md#the-articles-pitfalls-and-where-they-are-handled)
+
+## What's in it so far
+
+`make demo` at full scale (≈ 80 s on a laptop):
+
+```text
+✓ L0 simulate   60,000 leads (15,000 in the launch cohort) · 1,528,328 records in 481 files · 9,418 malformed planted
+✓ L1 collect    1,528,328 received · 1,518,910 loaded · 9,418 quarantined · 101,130 UTM values outside the vocabulary
+✓ L2 transform  dbt build passed
+```
+
+- **A business with a known answer.** *CaixaFlow* (fictional B2B SaaS for SMBs) generates a year of
+  GA4 exports, CRM/email/billing webhooks and ad spend. AI nurture has a **planted effect of +2.7
+  p.p.**, near zero for leads who would buy anyway. → [simulator](docs/simulator.md)
+- **Closed loop.** The stack scores and randomises launch leads *before* their outcome exists; the
+  world only then reveals the outcome of the assigned arm.
+- **Contracts, not hope.** A YAML tracking plan generates versioned JSON Schema contracts (SchemaVer).
+  GA4 is contracted on its BigQuery export shape, with `event_params` still nested for `UNNEST`.
+  CI fails on drift. → [data contracts](docs/data-contracts.md) · [tracking plan](docs/tracking-plan.md)
+- **The trap ledger is the test oracle.** Every defect the simulator plants is counted. The
+  quarantine must match it *exactly*, per source and reason, and `received = loaded + quarantined`.
 
 ## Quickstart
 
@@ -76,6 +98,7 @@ $ make dbt            # build the warehouse (dbt on DuckDB) on its own
 
 ```
 src/martech_os/   the mos CLI and one Python module per layer (each with its own README)
+tracking/         L1 — tracking plan, UTM vocabulary, generated JSON Schema contracts
 warehouse/dbt/    L2 — the dbt project (DuckDB locally, BigQuery target sketched)
 app/              dashboard (Step 6)
 docs/             architecture, decision records (ADRs), roadmap
@@ -85,9 +108,13 @@ tests/            test suite (also run in CI)
 ## Documentation
 
 - [Architecture](docs/architecture.md) — the loop, the module map, the anchor use case end to end
+- [Simulated world](docs/simulator.md) — causal model, timeline, calibration, trap catalogue
+- [Data contracts](docs/data-contracts.md) — tracking plan, SchemaVer, GA4 on the export, quarantine
 - Decision records: [local-first stack](docs/adr/0001-local-first-stack.md) ·
   [synthetic data with planted truth](docs/adr/0002-synthetic-data-planted-truth.md) ·
-  [measurement as the showcase](docs/adr/0003-measurement-showcase.md)
+  [measurement as the showcase](docs/adr/0003-measurement-showcase.md) ·
+  [closed-loop simulation](docs/adr/0004-closed-loop-simulation.md) ·
+  [data contracts + GA4 export](docs/adr/0005-data-contracts-hybrid-ga4.md)
 - [Roadmap](docs/roadmap.md)
 
 ## Credits

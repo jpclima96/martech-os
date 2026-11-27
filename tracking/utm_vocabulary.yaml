@@ -1,0 +1,15 @@
+# Controlled vocabulary for campaign tagging (UTM parameters).
+#
+# Canonical value -> known variants seen in the wild. Matching is case- and whitespace-insensitive.
+# L1 (collection) REPORTS every value that is not canonical; it never rewrites raw data.
+# L2 (warehouse staging) MAPS known variants to their canonical value.
+# A value that matches nothing is "unknown" and needs a human decision: add it here or fix the tag.
+
+utm_source:
+  meta: [facebook, fb, facebook.com, ig, instagram, meta ads]
+  google: [google ads, googleads, adwords, google.com]
+  linkedin: [linkedin.com, lnkd, linkedin ads]
+
+utm_medium:
+  paid_social: [paid-social, paidsocial, paid social, social_paid]
+  cpc: [ppc, paid_search, paid-search, sem]

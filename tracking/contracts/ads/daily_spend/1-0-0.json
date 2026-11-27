@@ -1,0 +1,57 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/jpclima96/martech-os/blob/main/tracking/contracts/ads/daily_spend/1-0-0.json",
+  "title": "ads.daily_spend",
+  "description": "One row per platform, campaign and day. Spend in BRL.",
+  "x-schema-ref": "ads/daily_spend/1-0-0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "date",
+    "platform",
+    "campaign_id",
+    "campaign_name",
+    "spend",
+    "impressions",
+    "clicks",
+    "currency"
+  ],
+  "properties": {
+    "date": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "platform": {
+      "type": "string",
+      "enum": [
+        "meta",
+        "google",
+        "linkedin"
+      ]
+    },
+    "campaign_id": {
+      "type": "string"
+    },
+    "campaign_name": {
+      "type": "string"
+    },
+    "spend": {
+      "type": "number",
+      "minimum": 0
+    },
+    "impressions": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "clicks": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "currency": {
+      "type": "string",
+      "enum": [
+        "BRL"
+      ]
+    }
+  }
+}

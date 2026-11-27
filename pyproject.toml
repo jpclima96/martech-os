@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=69"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,7 +7,7 @@ name = "martech-os"
 version = "0.0.1"
 description = "An end-to-end, reproducible AI marketing stack in 5 layers — with incrementality measurement built in."
 readme = "README.md"
-license = { text = "MIT" }
+license = "MIT"
 requires-python = ">=3.11"
 authors = [{ name = "João Lima" }]
 dependencies = [
@@ -21,6 +21,8 @@ dependencies = [
     "scikit-learn>=1.5",
     "pyyaml>=6.0",
     "jsonschema>=4.22",
+    "fastjsonschema>=2.19",
+    "orjson>=3.10",
     "typer>=0.12",
 ]
 
