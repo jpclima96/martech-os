@@ -1,0 +1,58 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/jpclima96/martech-os/blob/main/tracking/contracts/crm/demo_booked/1-0-0.json",
+  "title": "crm.demo_booked",
+  "description": "The lead booked a product demo with sales.",
+  "x-schema-ref": "crm/demo_booked/1-0-0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "event_id",
+    "event",
+    "event_time",
+    "received_at",
+    "source",
+    "schema",
+    "properties"
+  ],
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "event": {
+      "const": "demo_booked"
+    },
+    "event_time": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "received_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "source": {
+      "const": "crm"
+    },
+    "schema": {
+      "const": "crm/demo_booked/1-0-0"
+    },
+    "properties": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lead_id",
+        "meeting_at"
+      ],
+      "properties": {
+        "lead_id": {
+          "type": "string"
+        },
+        "meeting_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    }
+  }
+}

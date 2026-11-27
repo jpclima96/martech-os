@@ -29,3 +29,31 @@ def warehouse_path() -> Path:
 
 def dbt_project_dir() -> Path:
     return repo_root() / "warehouse" / "dbt"
+
+
+def tracking_dir() -> Path:
+    """L1 artefacts: tracking plan, UTM vocabulary and the generated data contracts."""
+    return repo_root() / "tracking"
+
+
+def contracts_dir() -> Path:
+    return tracking_dir() / "contracts"
+
+
+def docs_dir() -> Path:
+    return repo_root() / "docs"
+
+
+def landing_dir() -> Path:
+    """Where source systems drop their exports — the simulator writes here, L1 reads from here."""
+    return data_dir() / "landing"
+
+
+def truth_path() -> Path:
+    """Ground truth of the simulated world (planted effects, identity map, trap ledger).
+
+    Only the simulator (which writes it) and the measurement layer's evaluation may read it —
+    enforced by tests/test_architecture.py.
+    """
+    override = os.environ.get("MOS_TRUTH_PATH")
+    return Path(override) if override else data_dir() / "truth.duckdb"

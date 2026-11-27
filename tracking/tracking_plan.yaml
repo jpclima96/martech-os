@@ -1,0 +1,195 @@
+# Tracking plan — CaixaFlow (fictional SMB finance SaaS), collected by the agency.
+#
+# Single source of truth for WHAT is collected, FROM WHERE, and UNDER WHICH RULES.
+# The data contracts in tracking/contracts/ and docs/tracking-plan.md are GENERATED from this file:
+# edit here, then run `make contracts`. CI fails if the generated files drift from this plan.
+#
+# Field keys: type (string | integer | number | boolean | date | date-time), required, format (email),
+# enum, minimum, pii, description. Optional fields may be absent or null.
+
+plan_version: 1.0.0
+client: CaixaFlow (fictional) — financial management SaaS for small and medium businesses
+owner: agency-data-team
+
+sources:
+  ga4:
+    system: Google Analytics 4 — daily BigQuery export
+    format: ga4_export
+    owner: web-analytics
+    landing: ga4/events_YYYYMMDD.jsonl.gz (one file per export day)
+    pii_allowed: false
+  crm:
+    system: CRM — lead management (webhook stream)
+    format: contract_events
+    owner: sales-ops
+    landing: crm/received_YYYY-MM.jsonl.gz
+    pii_allowed: true
+  email:
+    system: Email service provider — event webhooks
+    format: contract_events
+    owner: lifecycle-marketing
+    landing: email/received_YYYY-MM.jsonl.gz
+    pii_allowed: true
+  billing:
+    system: Billing platform — subscription webhooks
+    format: contract_events
+    owner: finance-ops
+    landing: billing/received_YYYY-MM.jsonl.gz
+    pii_allowed: true
+  ads:
+    system: Ad platforms (Meta, Google, LinkedIn) — daily campaign export
+    format: csv
+    owner: paid-media
+    landing: ads/<platform>_YYYY-MM.csv
+    pii_allowed: false
+
+# --- GA4 -------------------------------------------------------------------------------------
+# We don't own the GA4 export schema, so the contract is on what OUR tagging sends: the event
+# names and their event_params. Rows may carry extra export columns. GA4 must never receive PII.
+ga4_events:
+  first_visit:
+    version: 1-0-0
+    description: First session of a GA4 client id (cookie) on the site.
+    params:
+      page_location: {type: string, required: true, description: Full URL of the landing page.}
+      ga_session_id: {type: integer, required: true}
+      ga_session_number: {type: integer, required: true}
+
+  session_start:
+    version: 1-0-0
+    description: Start of a session.
+    params:
+      page_location: {type: string, required: true}
+      ga_session_id: {type: integer, required: true}
+      ga_session_number: {type: integer, required: true}
+
+  page_view:
+    version: 1-0-0
+    description: A page was viewed. Landing pages keep their UTM query string in page_location.
+    params:
+      page_location: {type: string, required: true}
+      page_title: {type: string}
+      page_referrer: {type: string}
+      ga_session_id: {type: integer, required: true}
+      ga_session_number: {type: integer, required: true}
+      engagement_time_msec: {type: integer}
+
+  generate_lead:
+    version: 1-0-0
+    description: >-
+      A lead form was submitted. Carries NO personal data — the email goes to the CRM, which
+      receives the GA4 client id through a hidden form field.
+    params:
+      form_id:
+        type: string
+        required: true
+        enum: [ebook, newsletter, demo_request, free_trial]
+      page_location: {type: string, required: true}
+      ga_session_id: {type: integer, required: true}
+      ga_session_number: {type: integer, required: true}
+
+# --- Contract events (CRM, email, billing) -------------------------------------------------
+# Common envelope: event_id, event, event_time, received_at, source, schema, properties.
+events:
+  lead_created:
+    source: crm
+    version: 1-0-0
+    description: A form submission created a lead in the CRM (the CRM does not deduplicate).
+    consent_purpose: marketing
+    properties:
+      lead_id: {type: string, required: true}
+      email: {type: string, format: email, required: true, pii: true, description: As typed by the visitor — not normalised.}
+      first_name: {type: string, pii: true}
+      last_name: {type: string, pii: true}
+      phone: {type: string, pii: true}
+      company_name: {type: string}
+      company_domain: {type: string}
+      company_size: {type: string, required: true, enum: ["1-9", "10-49", "50-249", "250+"]}
+      role: {type: string, required: true, enum: [owner, finance, accounting, operations, other]}
+      form_id: {type: string, required: true, enum: [ebook, newsletter, demo_request, free_trial]}
+      page_url: {type: string}
+      ga_client_id: {type: string, description: GA4 client id from the _ga cookie (hidden field). Null when analytics consent was denied.}
+      utm_source: {type: string, description: "Hidden field; raw value as tagged."}
+      utm_medium: {type: string, description: "Hidden field; raw value as tagged."}
+      utm_campaign: {type: string}
+      utm_content: {type: string}
+      utm_term: {type: string}
+      consent_marketing: {type: boolean, description: Marketing consent from the form checkbox. Null when no choice was recorded.}
+      consent_captured_at: {type: date-time}
+
+  demo_booked:
+    source: crm
+    version: 1-0-0
+    description: The lead booked a product demo with sales.
+    properties:
+      lead_id: {type: string, required: true}
+      meeting_at: {type: date-time, required: true}
+
+  trial_started:
+    source: crm
+    version: 1-0-0
+    description: The lead started a free trial.
+    properties:
+      lead_id: {type: string, required: true}
+      trial_account_id: {type: string, required: true}
+      plan_interest: {type: string, enum: [starter, pro, business]}
+
+  email_sent:
+    source: email
+    version: 1-0-0
+    description: The ESP sent a message to a contact.
+    consent_purpose: marketing
+    properties: &email_props
+      message_id: {type: string, required: true}
+      campaign_id: {type: string, required: true}
+      list: {type: string, required: true, enum: [onboarding, newsletter, nurture]}
+      email: {type: string, format: email, required: true, pii: true}
+
+  email_opened:
+    source: email
+    version: 1-0-0
+    description: The contact opened a message.
+    properties: *email_props
+
+  email_clicked:
+    source: email
+    version: 1-0-0
+    description: The contact clicked a link in a message.
+    properties:
+      <<: *email_props
+      url: {type: string, required: true}
+
+  email_unsubscribed:
+    source: email
+    version: 1-0-0
+    description: The contact unsubscribed from a list.
+    consent_purpose: marketing
+    properties: *email_props
+
+  subscription_started:
+    source: billing
+    version: 1-0-0
+    description: A paid subscription started — the conversion this stack exists to grow.
+    properties:
+      subscription_id: {type: string, required: true}
+      account_id: {type: string, required: true}
+      billing_email: {type: string, format: email, required: true, pii: true, description: "May differ from the lead email (finance team or a personal address)."}
+      company_domain: {type: string}
+      plan: {type: string, required: true, enum: [starter, pro, business]}
+      mrr_brl: {type: number, required: true, minimum: 0}
+      currency: {type: string, required: true, enum: [BRL]}
+
+# --- Ads (CSV) -----------------------------------------------------------------------------
+ads:
+  daily_spend:
+    version: 1-0-0
+    description: One row per platform, campaign and day. Spend in BRL.
+    columns:
+      date: {type: date, required: true}
+      platform: {type: string, required: true, enum: [meta, google, linkedin]}
+      campaign_id: {type: string, required: true}
+      campaign_name: {type: string, required: true}
+      spend: {type: number, required: true, minimum: 0}
+      impressions: {type: integer, required: true, minimum: 0}
+      clicks: {type: integer, required: true, minimum: 0}
+      currency: {type: string, required: true, enum: [BRL]}

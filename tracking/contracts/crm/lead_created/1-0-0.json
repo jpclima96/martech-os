@@ -1,0 +1,184 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/jpclima96/martech-os/blob/main/tracking/contracts/crm/lead_created/1-0-0.json",
+  "title": "crm.lead_created",
+  "description": "A form submission created a lead in the CRM (the CRM does not deduplicate).",
+  "x-schema-ref": "crm/lead_created/1-0-0",
+  "x-consent-purpose": "marketing",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "event_id",
+    "event",
+    "event_time",
+    "received_at",
+    "source",
+    "schema",
+    "properties"
+  ],
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "event": {
+      "const": "lead_created"
+    },
+    "event_time": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "received_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "source": {
+      "const": "crm"
+    },
+    "schema": {
+      "const": "crm/lead_created/1-0-0"
+    },
+    "properties": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lead_id",
+        "email",
+        "company_size",
+        "role",
+        "form_id"
+      ],
+      "properties": {
+        "lead_id": {
+          "type": "string"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "x-pii": true,
+          "description": "As typed by the visitor — not normalised."
+        },
+        "first_name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "x-pii": true
+        },
+        "last_name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "x-pii": true
+        },
+        "phone": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "x-pii": true
+        },
+        "company_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "company_domain": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "company_size": {
+          "type": "string",
+          "enum": [
+            "1-9",
+            "10-49",
+            "50-249",
+            "250+"
+          ]
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "owner",
+            "finance",
+            "accounting",
+            "operations",
+            "other"
+          ]
+        },
+        "form_id": {
+          "type": "string",
+          "enum": [
+            "ebook",
+            "newsletter",
+            "demo_request",
+            "free_trial"
+          ]
+        },
+        "page_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "ga_client_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "GA4 client id from the _ga cookie (hidden field). Null when analytics consent was denied."
+        },
+        "utm_source": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Hidden field; raw value as tagged."
+        },
+        "utm_medium": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Hidden field; raw value as tagged."
+        },
+        "utm_campaign": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "utm_content": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "utm_term": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "consent_marketing": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "Marketing consent from the form checkbox. Null when no choice was recorded."
+        },
+        "consent_captured_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        }
+      }
+    }
+  }
+}
