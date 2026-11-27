@@ -1,0 +1,22 @@
+version: 2
+
+seeds:
+  - name: stack_layers
+    description: >
+      The five layers of the AI marketing stack (plus the simulated world), as defined in
+      "The AI Marketing Stack" (Rework, 2026). Mirrors src/martech_os/layers.py — the test suite
+      fails if the two drift apart.
+    columns:
+      - name: layer_number
+        description: 0 = simulated world; 1–5 = stack layers in data-flow order.
+        data_tests: [unique, not_null]
+      - name: layer_key
+        description: CLI sub-command that runs the layer (`mos <layer_key>`).
+        data_tests: [unique, not_null]
+      - name: layer_name
+        data_tests: [not_null]
+      - name: python_module
+        data_tests: [unique, not_null]
+      - name: roadmap_step
+        description: Step of docs/roadmap.md that delivers the layer.
+        data_tests: [not_null]
