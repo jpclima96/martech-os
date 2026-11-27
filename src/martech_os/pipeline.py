@@ -8,10 +8,10 @@ from martech_os.layers import LAYERS, Layer
 from martech_os.result import StepResult
 
 
-def run_layer(layer: Layer) -> StepResult:
+def run_layer(layer: Layer, **options: object) -> StepResult:
     module = import_module(layer.module)
     try:
-        return module.run()
+        return module.run(**options)
     except Exception as exc:  # surface any layer crash as a failed step, never a traceback dump
         return StepResult("failed", f"{type(exc).__name__}: {exc}")
 

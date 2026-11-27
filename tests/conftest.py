@@ -1,0 +1,63 @@
+"""Shared fixtures: one tiny simulated world, generated and collected once per test session."""
+
+from __future__ import annotations
+
+import os
+from collections.abc import Iterator
+from contextlib import contextmanager
+from pathlib import Path
+
+import duckdb
+import pytest
+
+TINY_SEED = 7
+
+
+@contextmanager
+def data_env(data_dir: Path, scale: str = "tiny") -> Iterator[None]:
+    """Point every path in martech_os.config at `data_dir` for the duration of the block."""
+    keys = ("MOS_DATA_DIR", "MOS_SCALE", "MOS_DUCKDB_PATH", "MOS_TRUTH_PATH")
+    previous = {key: os.environ.get(key) for key in keys}
+    os.environ["MOS_DATA_DIR"] = str(data_dir)
+    os.environ["MOS_SCALE"] = scale
+    os.environ.pop("MOS_DUCKDB_PATH", None)
+    os.environ.pop("MOS_TRUTH_PATH", None)
+    try:
+        yield
+    finally:
+        for key, value in previous.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+
+
+class World:
+    """A simulated + collected tiny world, with handles to its landing zone and databases."""
+
+    def __init__(self, root: Path) -> None:
+        self.root = root
+        self.landing = root / "landing"
+        self.truth_path = root / "truth.duckdb"
+        self.warehouse_path = root / "warehouse.duckdb"
+
+    def truth(self, sql: str) -> list[tuple]:
+        with duckdb.connect(str(self.truth_path), read_only=True) as con:
+            return con.execute(sql).fetchall()
+
+    def warehouse(self, sql: str) -> list[tuple]:
+        with duckdb.connect(str(self.warehouse_path)) as con:
+            return con.execute(sql).fetchall()
+
+
+@pytest.fixture(scope="session")
+def world(tmp_path_factory: pytest.TempPathFactory) -> Iterator[World]:
+    from martech_os.collection import run as collect
+    from martech_os.simulator import run as simulate
+
+    root = tmp_path_factory.mktemp("world")
+    with data_env(root):
+        assert simulate(seed=TINY_SEED).status == "ok"
+        collected = collect()
+        assert collected.status == "ok", collected.detail
+        yield World(root)

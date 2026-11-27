@@ -1,0 +1,73 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/jpclima96/martech-os/blob/main/tracking/contracts/email/email_unsubscribed/1-0-0.json",
+  "title": "email.email_unsubscribed",
+  "description": "The contact unsubscribed from a list.",
+  "x-schema-ref": "email/email_unsubscribed/1-0-0",
+  "x-consent-purpose": "marketing",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "event_id",
+    "event",
+    "event_time",
+    "received_at",
+    "source",
+    "schema",
+    "properties"
+  ],
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "event": {
+      "const": "email_unsubscribed"
+    },
+    "event_time": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "received_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "source": {
+      "const": "email"
+    },
+    "schema": {
+      "const": "email/email_unsubscribed/1-0-0"
+    },
+    "properties": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "message_id",
+        "campaign_id",
+        "list",
+        "email"
+      ],
+      "properties": {
+        "message_id": {
+          "type": "string"
+        },
+        "campaign_id": {
+          "type": "string"
+        },
+        "list": {
+          "type": "string",
+          "enum": [
+            "onboarding",
+            "newsletter",
+            "nurture"
+          ]
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "x-pii": true
+        }
+      }
+    }
+  }
+}

@@ -25,16 +25,27 @@ def test_status_shows_all_layers():
 
 def test_demo_runs_end_to_end(tmp_path, monkeypatch):
     monkeypatch.setenv("MOS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("MOS_SCALE", "tiny")
     monkeypatch.delenv("MOS_DUCKDB_PATH", raising=False)
+    monkeypatch.delenv("MOS_TRUTH_PATH", raising=False)
 
     result = runner.invoke(app, ["demo"])
 
     assert result.exit_code == 0, result.output
-    assert "0 failed" in result.output
+    assert "3 ok" in result.output and "0 failed" in result.output  # L0, L1, L2 implemented
     warehouse = tmp_path / "warehouse.duckdb"
     assert warehouse.exists(), "the transform layer should build the DuckDB warehouse"
     # Same connection config as dbt-duckdb, which keeps the file open in-process (later layers
     # read the warehouse the same way).
     with duckdb.connect(str(warehouse)) as con:
         (rows,) = con.execute("select count(*) from main.stack_layers").fetchone()
+        (raw_tables,) = con.execute(
+            "select count(*) from duckdb_tables() where schema_name = 'raw'"
+        ).fetchone()
     assert rows == len(LAYERS)
+    assert raw_tables >= 6  # 5 sources + quarantine (+ audits)
+
+
+def test_contracts_check_passes():
+    result = runner.invoke(app, ["contracts", "check"])
+    assert result.exit_code == 0, result.output

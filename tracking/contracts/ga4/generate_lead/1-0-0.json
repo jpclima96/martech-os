@@ -1,0 +1,312 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/jpclima96/martech-os/blob/main/tracking/contracts/ga4/generate_lead/1-0-0.json",
+  "title": "ga4.generate_lead",
+  "description": "A lead form was submitted. Carries NO personal data — the email goes to the CRM, which receives the GA4 client id through a hidden form field.",
+  "x-schema-ref": "ga4/generate_lead/1-0-0",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "event_date",
+    "event_timestamp",
+    "event_name",
+    "event_params",
+    "privacy_info",
+    "stream_id",
+    "platform"
+  ],
+  "properties": {
+    "event_date": {
+      "type": "string",
+      "pattern": "^\\d{8}$"
+    },
+    "event_timestamp": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "event_name": {
+      "const": "generate_lead"
+    },
+    "event_params": {
+      "type": "array",
+      "items": {
+        "allOf": [
+          {
+            "type": "object",
+            "required": [
+              "key",
+              "value"
+            ],
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "value": {
+                "type": "object",
+                "properties": {
+                  "string_value": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "int_value": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "float_value": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "double_value": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "key": {
+                  "const": "form_id"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "value": {
+                  "type": "object",
+                  "required": [
+                    "string_value"
+                  ],
+                  "properties": {
+                    "string_value": {
+                      "type": "string",
+                      "enum": [
+                        "ebook",
+                        "newsletter",
+                        "demo_request",
+                        "free_trial"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "key": {
+                  "const": "page_location"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "value": {
+                  "type": "object",
+                  "required": [
+                    "string_value"
+                  ],
+                  "properties": {
+                    "string_value": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "key": {
+                  "enum": [
+                    "ga_session_id",
+                    "ga_session_number"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "value": {
+                  "type": "object",
+                  "required": [
+                    "int_value"
+                  ],
+                  "properties": {
+                    "int_value": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "allOf": [
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "key",
+              "value"
+            ],
+            "properties": {
+              "key": {
+                "const": "form_id"
+              },
+              "value": {
+                "type": "object",
+                "required": [
+                  "string_value"
+                ],
+                "properties": {
+                  "string_value": {
+                    "type": "string",
+                    "enum": [
+                      "ebook",
+                      "newsletter",
+                      "demo_request",
+                      "free_trial"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "key",
+              "value"
+            ],
+            "properties": {
+              "key": {
+                "const": "page_location"
+              },
+              "value": {
+                "type": "object",
+                "required": [
+                  "string_value"
+                ],
+                "properties": {
+                  "string_value": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "key",
+              "value"
+            ],
+            "properties": {
+              "key": {
+                "const": "ga_session_id"
+              },
+              "value": {
+                "type": "object",
+                "required": [
+                  "int_value"
+                ],
+                "properties": {
+                  "int_value": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "key",
+              "value"
+            ],
+            "properties": {
+              "key": {
+                "const": "ga_session_number"
+              },
+              "value": {
+                "type": "object",
+                "required": [
+                  "int_value"
+                ],
+                "properties": {
+                  "int_value": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "user_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "user_pseudo_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "privacy_info": {
+      "type": "object",
+      "properties": {
+        "analytics_storage": {
+          "enum": [
+            "Yes",
+            "No",
+            null
+          ]
+        },
+        "ads_storage": {
+          "enum": [
+            "Yes",
+            "No",
+            null
+          ]
+        },
+        "uses_transient_token": {
+          "enum": [
+            "Yes",
+            "No",
+            null
+          ]
+        }
+      }
+    },
+    "stream_id": {
+      "type": "string"
+    },
+    "platform": {
+      "const": "WEB"
+    }
+  }
+}

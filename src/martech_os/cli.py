@@ -21,9 +21,9 @@ def _print(layer: Layer, result: StepResult) -> None:
     typer.echo(f"  {_ICON[result.status]} {label(layer):<13} {result.status:<8} {result.detail}")
 
 
-def _run(key: str) -> None:
+def _run(key: str, **options: object) -> None:
     layer = BY_KEY[key]
-    result = run_layer(layer)
+    result = run_layer(layer, **{k: v for k, v in options.items() if v is not None})
     _print(layer, result)
     if result.failed:
         raise typer.Exit(code=1)
@@ -38,9 +38,12 @@ def status() -> None:
 
 
 @app.command()
-def simulate() -> None:
+def simulate(
+    scale: str = typer.Option(None, help="full | small | tiny (default: $MOS_SCALE or full)."),
+    seed: int = typer.Option(None, help="Random seed (default: $MOS_SEED or 42)."),
+) -> None:
     """L0 — generate the synthetic business (planted truth + planted data-quality traps)."""
-    _run("simulate")
+    _run("simulate", scale=scale, seed=seed)
 
 
 @app.command()
@@ -71,6 +74,40 @@ def activate() -> None:
 def measure() -> None:
     """L5 — analyse the pre-registered holdout and feed outcomes back."""
     _run("measure")
+
+
+contracts_app = typer.Typer(
+    help="Data contracts and docs generated from tracking/tracking_plan.yaml.",
+    no_args_is_help=True,
+)
+app.add_typer(contracts_app, name="contracts")
+
+
+@contracts_app.command("generate")
+def contracts_generate() -> None:
+    """Regenerate tracking/contracts/ and docs/tracking-plan.md from the tracking plan."""
+    from martech_os.collection.contracts import write_contracts, write_docs
+    from martech_os.collection.plan import load_plan
+
+    plan = load_plan()
+    written = write_contracts(plan)
+    write_docs(plan)
+    typer.echo(f"  ✓ {len(written)} contracts + docs/tracking-plan.md generated from the plan")
+
+
+@contracts_app.command("check")
+def contracts_check() -> None:
+    """Fail if contracts or docs drift from the tracking plan (used in CI)."""
+    from martech_os.collection.contracts import check_contracts, check_docs
+    from martech_os.collection.plan import load_plan
+
+    plan = load_plan()
+    problems = check_contracts(plan) + check_docs(plan)
+    for problem in problems:
+        typer.echo(f"  ✗ {problem}")
+    if problems:
+        raise typer.Exit(code=1)
+    typer.echo(f"  ✓ {len(plan.events)} contracts and the docs match the tracking plan")
 
 
 @app.command()
