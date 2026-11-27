@@ -1,0 +1,25 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+
+# Generated data — always regenerable with `make demo`
+data/
+*.duckdb
+*.duckdb.wal
+
+# dbt
+warehouse/dbt/target/
+warehouse/dbt/logs/
+warehouse/dbt/dbt_packages/
+warehouse/dbt/.user.yml
+
+# Local / OS
+.env
+.DS_Store
+.streamlit/secrets.toml

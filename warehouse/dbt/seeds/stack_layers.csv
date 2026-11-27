@@ -1,0 +1,7 @@
+layer_number,layer_key,layer_name,job,python_module,roadmap_step,pitfall
+0,simulate,Simulated world,Generate a realistic SMB business with planted causal truth and planted data-quality traps,martech_os.simulator,1,Clean demo data hides real-world problems
+1,collect,Data collection,Capture events and records with consent and validate them against data contracts,martech_os.collection,1,Skipping governance
+2,transform,Customer record,Unify one governed profile per person in the warehouse with dbt,martech_os.warehouse,2,Buying models before fixing data
+3,score,Models,Predict which leads will convert,martech_os.scoring,3,Scores nobody uses
+4,activate,Activation,Sync scores into CRM and email with controlled write-back,martech_os.activation,4,Overwriting the CRM
+5,measure,Measurement,Measure incremental impact with a pre-registered holdout and feed results back,martech_os.measurement,5,Measuring without a holdout

@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pipeline:
+    name: Lint, test and run the stack
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Install
+        run: make setup
+
+      - name: Lint (ruff + sqlfluff)
+        run: make lint
+
+      - name: Tests
+        run: make test
+
+      - name: Run the full pipeline
+        run: make demo
+
+      - name: Build the warehouse with dbt
+        run: make dbt

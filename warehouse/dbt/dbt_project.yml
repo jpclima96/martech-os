@@ -1,0 +1,19 @@
+name: martech_os
+version: "0.0.1"
+config-version: 2
+profile: martech_os
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+target-path: target
+clean-targets: [target, dbt_packages]
+
+flags:
+  send_anonymous_usage_stats: false
+
+# Layering (filled in Step 2):
+#   models/staging       one model per raw source — typed, renamed, deduplicated (views)
+#   models/intermediate  identity resolution (ephemeral / views)
+#   models/marts         dim_contacts, fct_* (tables, with contracts)
