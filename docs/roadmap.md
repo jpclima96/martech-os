@@ -5,11 +5,11 @@ Built in public, one layer per pull request. Each step is planned, reviewed and 
 | Step | Layer | Deliverables | Status |
 |---|---|---|---|
 | 0 | Foundation | Architecture, ADRs, repo scaffold, `mos` CLI, dbt project, CI | ✅ Done |
-| 1 | L0 + L1 · Simulator and data collection | Synthetic SMB business with planted truth and data-quality traps; tracking plan; data contracts; validation + quarantine; raw load | ⏳ Next |
-| 2 | L2 · Customer record | dbt staging → identity resolution → marts; model contracts; tests; system-of-record matrix; dbt docs | ⏳ Planned |
+| 1 | L0 + L1 · Simulator and data collection | Synthetic SMB business with planted truth and data-quality traps; tracking plan; data contracts; validation + quarantine; raw load | ✅ Done |
+| 2 | L2 · Customer record | dbt staging → identity resolution → marts; model contracts; tests; system-of-record matrix; dbt docs | ⏳ Next |
 | 3 | L3 · Models | Lead propensity score, temporal validation, calibration, gains; model card | ⏳ Planned |
-| 4 | L4 · Activation | Reverse ETL to simulated CRM/email; dedicated fields; logged, idempotent, reversible batches; consent gate; holdout | ⏳ Planned |
-| 5 | L5 · Measurement | Pre-registration; power analysis; naive vs. incremental; CUPED; CATE by decile; truth recovery; feedback loop | ⏳ Planned |
+| 4 | L4 · Activation | Reverse ETL to simulated CRM/email; dedicated fields; logged, idempotent, reversible batches; consent gate; holdout; the world's response phase (`simulator.respond`) | ⏳ Planned |
+| 5 | L5 · Measurement | Pre-registration (30 % holdout, per the Step 1 power check); power analysis; naive vs. incremental; CUPED; CATE by decile; truth recovery; feedback loop | ⏳ Planned |
 | 6 | Dashboard | Streamlit app (one page per layer), deployed live; dbt docs on GitHub Pages | ⏳ Planned |
 | 7 | Case study | Final README, case study (EN + PT-BR), diagrams, demo GIF | ⏳ Planned |
 
