@@ -1,0 +1,69 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/jpclima96/martech-os/blob/main/tracking/contracts/crm/trial_started/1-0-0.json",
+  "title": "crm.trial_started",
+  "description": "The lead started a free trial.",
+  "x-schema-ref": "crm/trial_started/1-0-0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "event_id",
+    "event",
+    "event_time",
+    "received_at",
+    "source",
+    "schema",
+    "properties"
+  ],
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "event": {
+      "const": "trial_started"
+    },
+    "event_time": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "received_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "source": {
+      "const": "crm"
+    },
+    "schema": {
+      "const": "crm/trial_started/1-0-0"
+    },
+    "properties": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lead_id",
+        "trial_account_id"
+      ],
+      "properties": {
+        "lead_id": {
+          "type": "string"
+        },
+        "trial_account_id": {
+          "type": "string"
+        },
+        "plan_interest": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "starter",
+            "pro",
+            "business",
+            null
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,91 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/jpclima96/martech-os/blob/main/tracking/contracts/billing/subscription_started/1-0-0.json",
+  "title": "billing.subscription_started",
+  "description": "A paid subscription started — the conversion this stack exists to grow.",
+  "x-schema-ref": "billing/subscription_started/1-0-0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "event_id",
+    "event",
+    "event_time",
+    "received_at",
+    "source",
+    "schema",
+    "properties"
+  ],
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "event": {
+      "const": "subscription_started"
+    },
+    "event_time": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "received_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "source": {
+      "const": "billing"
+    },
+    "schema": {
+      "const": "billing/subscription_started/1-0-0"
+    },
+    "properties": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "subscription_id",
+        "account_id",
+        "billing_email",
+        "plan",
+        "mrr_brl",
+        "currency"
+      ],
+      "properties": {
+        "subscription_id": {
+          "type": "string"
+        },
+        "account_id": {
+          "type": "string"
+        },
+        "billing_email": {
+          "type": "string",
+          "format": "email",
+          "x-pii": true,
+          "description": "May differ from the lead email (finance team or a personal address)."
+        },
+        "company_domain": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "plan": {
+          "type": "string",
+          "enum": [
+            "starter",
+            "pro",
+            "business"
+          ]
+        },
+        "mrr_brl": {
+          "type": "number",
+          "minimum": 0
+        },
+        "currency": {
+          "type": "string",
+          "enum": [
+            "BRL"
+          ]
+        }
+      }
+    }
+  }
+}
