@@ -26,7 +26,10 @@ LAYERS: tuple[Layer, ...] = (
         key="simulate",
         number=0,
         name="Simulated world",
-        job="Generate a realistic SMB business with planted causal truth and planted data-quality traps",
+        job=(
+            "Generate a realistic SMB business with planted causal truth"
+            " and planted data-quality traps"
+        ),
         module="martech_os.simulator",
         roadmap_step=1,
         pitfall="Clean demo data hides real-world problems",

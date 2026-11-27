@@ -33,6 +33,8 @@ def test_demo_runs_end_to_end(tmp_path, monkeypatch):
     assert "0 failed" in result.output
     warehouse = tmp_path / "warehouse.duckdb"
     assert warehouse.exists(), "the transform layer should build the DuckDB warehouse"
-    with duckdb.connect(str(warehouse), read_only=True) as con:
+    # Same connection config as dbt-duckdb, which keeps the file open in-process (later layers
+    # read the warehouse the same way).
+    with duckdb.connect(str(warehouse)) as con:
         (rows,) = con.execute("select count(*) from main.stack_layers").fetchone()
     assert rows == len(LAYERS)

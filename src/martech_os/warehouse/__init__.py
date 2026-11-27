@@ -47,7 +47,10 @@ def run() -> StepResult:
 
     nodes = getattr(outcome.result, "results", None) or []
     kinds = Counter(str(node.node.resource_type) for node in nodes)
-    summary = ", ".join(f"{count} {kind}" for kind, count in sorted(kinds.items())) or "no nodes"
+    summary = ", ".join(
+        f"{count} {kind}{'' if count == 1 else 's'}" for kind, count in sorted(kinds.items())
+    )
+    summary = summary or "no nodes"
     try:
         where = warehouse.relative_to(config.repo_root())
     except ValueError:
