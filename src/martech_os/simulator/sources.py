@@ -564,12 +564,20 @@ def crm_events(
     for i in range(leads.n):
         s = float(expit(leads.z[i]))
         created = float(leads.created[i])
+        # Same process for both cohorts, drawn over the whole outcome window; phase 1 only *cuts*
+        # the launch cohort at its decision moment (the rest belongs to the response phase).
+        # Drawing launch delays inside a shorter window would make pre-decision behaviour differ
+        # between training and scoring — train/serve skew planted by accident.
         window = cfg.decision_day if leads.launch[i] else cfg.outcome_window_days
         lead_id = primary_id[i]
         form = FORMS[leads.form[i]]
         p_demo = 0.55 if form == "demo_request" else 0.03 + 0.12 * s
         if rng.random() < p_demo:
-            delay = rng.uniform(0.2, 3) if form == "demo_request" else rng.uniform(1, window)
+            delay = (
+                rng.uniform(0.2, 3)
+                if form == "demo_request"
+                else rng.uniform(1, cfg.outcome_window_days)
+            )
             if delay <= window:
                 ts = created + float(delay) * DAY
                 meeting = iso(ts + float(rng.uniform(2, 7)) * DAY)
@@ -577,10 +585,15 @@ def crm_events(
                                        {"lead_id": lead_id, "meeting_at": meeting}))  # fmt: skip
         p_trial = 0.9 if form == "free_trial" else 0.05 + 0.25 * s
         if rng.random() < p_trial:
-            delay = 0.01 if form == "free_trial" else float(rng.uniform(1, window))
-            plan = PLAN_BY_SIZE[leads.size[i]]
-            props = {"lead_id": lead_id, "trial_account_id": f"T{i + 1:07d}", "plan_interest": plan}
-            out.append(events.make("trial_started", "crm", created + delay * DAY, props))
+            delay = 0.01 if form == "free_trial" else float(rng.uniform(1, cfg.outcome_window_days))
+            if delay <= window:
+                plan = PLAN_BY_SIZE[leads.size[i]]
+                props = {
+                    "lead_id": lead_id,
+                    "trial_account_id": f"T{i + 1:07d}",
+                    "plan_interest": plan,
+                }
+                out.append(events.make("trial_started", "crm", created + delay * DAY, props))
     return out, lead_ids
 
 
