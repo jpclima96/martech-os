@@ -76,6 +76,11 @@ sequenceDiagram
     W-->>M: ground truth (evaluation only)
 ```
 
+Phase 1 *truncates* the launch cohort; it never draws it differently. Trials, demos, sessions and
+emails come from the same processes as in history, cut at the decision moment. Otherwise
+pre-decision behaviour would differ between the cohorts the model is trained on and the one it
+scores (train/serve skew). A test checks that the two cohorts look alike before the decision.
+
 This is the property that makes the measurement honest. The stack decides **before** the outcome
 exists, as it would in production. A test enforces it: no CRM or GA4 record of a launch lead may be
 dated after that lead's decision moment.
