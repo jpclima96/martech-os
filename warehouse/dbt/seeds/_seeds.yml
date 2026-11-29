@@ -20,3 +20,25 @@ seeds:
       - name: roadmap_step
         description: Step of docs/roadmap.md that delivers the layer.
         data_tests: [not_null]
+
+  - name: utm_vocabulary
+    description: >
+      GENERATED from tracking/utm_vocabulary.yaml by `mos contracts generate` — do not edit.
+      One row per (UTM field, lookup value): lookup values are lower-cased, trimmed variants;
+      canonical values map to themselves.
+    config:
+      column_types:
+        utm_field: varchar
+        lookup_value: varchar
+        canonical_value: varchar
+        is_canonical: boolean
+    columns:
+      - name: utm_field
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [utm_source, utm_medium]
+      - name: lookup_value
+        data_tests: [not_null]
+      - name: canonical_value
+        data_tests: [not_null]
