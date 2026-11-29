@@ -50,6 +50,16 @@ class World:
         with duckdb.connect(str(self.warehouse_path)) as con:
             return con.execute(sql).fetchall()
 
+    def copy_warehouse(self, directory: Path) -> World:
+        """A consistent copy of the warehouse in `directory`. The file may still be open in this
+        process (dbt-duckdb keeps it), so flush the write-ahead log first or the copy is stale."""
+        import shutil
+
+        self.warehouse("checkpoint")
+        directory.mkdir(parents=True, exist_ok=True)
+        shutil.copy(self.warehouse_path, directory / "warehouse.duckdb")
+        return World(directory)
+
 
 @pytest.fixture(scope="session")
 def world(tmp_path_factory: pytest.TempPathFactory) -> Iterator[World]:
