@@ -45,7 +45,7 @@ arm each lead was assigned. The stack decides before the outcome exists, as in p
 |---|---|---|---|
 | L0 Simulated world | — (the business itself) | [`src/martech_os/simulator`](../src/martech_os/simulator) | `mos simulate` |
 | L1 Data collection | Capture events and records from every touchpoint | [`src/martech_os/collection`](../src/martech_os/collection) + [`tracking/`](../tracking) | `mos collect` · `mos contracts generate\|check` |
-| L2 Customer record | Unify and govern one profile per person | [`warehouse/dbt`](../warehouse) | `mos transform` / `make dbt` |
+| L2 Customer record | Unify and govern one profile per person | [`warehouse/dbt`](../warehouse) | `mos transform` / `make dbt` · `mos scorecard` |
 | L3 Models | Predict, classify and generate | [`src/martech_os/scoring`](../src/martech_os/scoring) | `mos score` |
 | L4 Activation | Put model output into channels and workflows | [`src/martech_os/activation`](../src/martech_os/activation) | `mos activate` |
 | L5 Measurement | Judge what worked and feed it back | [`src/martech_os/measurement`](../src/martech_os/measurement) | `mos measure` |
@@ -60,7 +60,7 @@ The layer registry in `src/martech_os/layers.py` is the single source of truth f
 | `tracking/` (committed) | humans (`tracking_plan.yaml`, `utm_vocabulary.yaml`) → `mos contracts generate` (`contracts/`) | L0 (to emit valid data), L1 (to validate) |
 | `data/landing/` | L0 — source exports, as the tools would deliver them | L1 |
 | `data/warehouse.duckdb` | L1 (`raw` schema), L2 (dbt models), L3–L4 | L2–L5, dashboard |
-| `data/truth.duckdb` | L0 only | L0 and the L5 evaluation only (architecture test) |
+| `data/truth.duckdb` | L0 only | L0 and the measurement layer's evaluation only — `mos scorecard` today, L5 later (architecture test) |
 
 ## The anchor use case, end to end
 
