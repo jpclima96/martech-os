@@ -7,7 +7,7 @@ BIN    := $(VENV)/bin
 DBT    := $(BIN)/dbt --no-use-colors
 DBT_DIRS := --project-dir warehouse/dbt --profiles-dir warehouse/dbt
 
-.PHONY: help setup setup-app demo dbt contracts test lint format app clean
+.PHONY: help setup setup-app demo scorecard dbt docs contracts test lint format app clean
 
 help:  ## List available targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -23,12 +23,19 @@ setup-app: setup  ## Also install the dashboard dependencies (Streamlit)
 demo:  ## Run the full pipeline (MOS_SCALE=full|small|tiny, default full)
 	$(BIN)/mos demo
 
-contracts:  ## Regenerate data contracts + docs/tracking-plan.md from tracking/tracking_plan.yaml
+scorecard:  ## Compare L1–L2 output with the simulator's planted truth
+	$(BIN)/mos scorecard
+
+contracts:  ## Regenerate contracts, docs/tracking-plan.md and the UTM seed from tracking/
 	$(BIN)/mos contracts generate
 
-dbt:  ## Build the dbt project (warehouse layer) on its own
+dbt:  ## Build the dbt project incrementally on its own (needs `make demo` once), check freshness
 	mkdir -p data
 	DO_NOT_TRACK=1 $(DBT) build $(DBT_DIRS)
+	DO_NOT_TRACK=1 $(DBT) source freshness $(DBT_DIRS)
+
+docs:  ## Generate the dbt docs site (warehouse/dbt/target/index.html)
+	DO_NOT_TRACK=1 $(DBT) docs generate $(DBT_DIRS)
 
 test:  ## Run the test suite
 	$(BIN)/pytest
