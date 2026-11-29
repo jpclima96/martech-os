@@ -58,15 +58,15 @@ From `mos scorecard`:
 
 | Check | Result |
 |---|---|
-| Lead records → person | **precision 100.0% · recall 100.0%** (2,819 same-person pairs) |
-| GA4 cookies → contact | primary device **99.5%** · second device **0.0%** (see limits) |
-| Subscriptions → right contact | **99.4%** (3,159 / 3,179), vs **74.8%** with a naive `billing_email = lead email` join |
-| Conversion label vs truth | 44,739 / 44,744 history leads; the other 5 are customers whose subscription is in quarantine |
+| Lead records → person | **precision 100.0% · recall 100.0%** (2,821 same-person pairs) |
+| GA4 cookies → contact | primary device **99.4%** · second device **0.0%** (see limits) |
+| Subscriptions → right contact | **99.4%** (3,159 / 3,179), vs **75.0%** with a naive `billing_email = lead email` join |
+| Conversion label vs truth | 44,740 / 44,746 history leads; the other 6 are customers whose subscription is in quarantine |
 
 The remaining gaps are all explained, and the scorecard counts each one:
 - **20 subscriptions** whose lead records broke their contract (in quarantine) have no contact to
   attach to. Those leads are lost to the customer record until the source is fixed.
-- **0.5% of primary-device cookies**: same cause, the lead record carrying the cookie is in
+- **0.6% of primary-device cookies**: same cause, the lead record carrying the cookie is in
   quarantine.
 
 ## Ablation: what if phone were a merge key?

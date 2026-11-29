@@ -10,9 +10,9 @@ built in.**
 
 🇧🇷 [Leia em português](README.pt-BR.md)
 
-> 🚧 **Built in public, one layer per pull request.** Steps 0–2 are done: the foundation, the
-> simulated business, the collection layer and the customer record. The rest land in order — see
-> the [roadmap](docs/roadmap.md).
+> 🚧 **Built in public, one layer per pull request.** Steps 0–3 are done: the foundation, the
+> simulated business, collection, the customer record and the lead score. The rest land in order —
+> see the [roadmap](docs/roadmap.md).
 
 ## Why this project
 
@@ -49,7 +49,7 @@ flowchart LR
 | **L0** Simulated world | Seeded B2B SaaS business, closed loop, potential outcomes with a planted heterogeneous effect, 20+ planted data-quality traps | ✅ Step 1 |
 | **L1** Data collection | Tracking plan → versioned JSON Schema contracts, GA4 export shape, validation + quarantine reconciled against the trap ledger, UTM audit | ✅ Step 1 |
 | **L2** Customer record | dbt layering, incremental GA4 with a lookback window, identity graph, enforced model contracts, unit tests, system-of-record matrix | ✅ Step 2 |
-| **L3** Models | Lead propensity with temporal validation, calibration and a model card | ⏳ Step 3 |
+| **L3** Models | Lead propensity on point-in-time dbt features (time-travel leakage test), temporal validation, calibration, challenger, reason codes, model card | ✅ Step 3 |
 | **L4** Activation | Reverse ETL with dedicated fields, logged/reversible batches, consent gate, holdout | ⏳ Step 4 |
 | **L5** Measurement ⭐ | Pre-registration, power, naive vs. incremental, CUPED, CATE, truth recovery | ⏳ Step 5 |
 
@@ -59,22 +59,25 @@ measuring without a holdout — is demonstrated and guarded against.
 
 ## What's in it so far
 
-`make demo` at full scale (≈ 90 s on a laptop) ends with a **scorecard against the planted truth**:
+`make demo` at full scale (≈ 80 s on a laptop) ends with a **scorecard against the planted truth**:
 
 ```text
-✓ L0 simulate   60,000 leads (15,000 in the launch cohort) · 1,528,328 records in 481 files · 9,418 malformed planted
-✓ L1 collect    1,528,328 received · 1,518,910 loaded · 9,418 quarantined · 101,130 UTM values outside the vocabulary
-✓ L2 transform  dbt build passed (20 models, 2 seeds, 73 tests, 2 unit tests) · 59,670 contacts from 62,489 lead records
+✓ L0 simulate   60,000 leads (15,000 in the launch cohort) · 1,525,329 records in 481 files · 9,412 malformed planted
+✓ L1 collect    1,525,329 received · 1,515,917 loaded · 9,412 quarantined · 101,130 UTM values outside the vocabulary
+✓ L2 transform  dbt build passed (22 models, 2 seeds, 78 tests, 2 unit tests) · 59,673 contacts from 62,494 lead records
+✓ L3 score      logistic v1 · validation AUC 0.735 (challenger 0.727 · rule 0.660) · Brier 0.0603 · top-decile lift 3.1×
 
 Scorecard — the stack vs the planted truth (evaluation only)
   ✓ quarantine = trap ledger          15/15 malformation classes caught exactly
-  ✓ duplicate deliveries removed      3,926 / 3,926 planted
+  ✓ duplicate deliveries removed      3,896 / 3,896 planted
   ✓ late GA4 rows kept                21,998 / 21,998 planted (incremental lookback window)
   ✓ bot sessions filtered             precision 100.0% · recall 100.0%
-  ✓ identity: lead records → person   precision 100.0% · recall 100.0% (2,819 same-person pairs)
-  ✓ subscriptions → right contact     99.4% vs 74.8% with a naive email join
-  ✓ conversion label vs truth (Y0)    44,739 / 44,744 history leads (5 hidden by a quarantined subscription)
+  ✓ identity: lead records → person   precision 100.0% · recall 100.0% (2,821 same-person pairs)
+  ✓ subscriptions → right contact     99.4% vs 75.0% with a naive email join
+  ✓ conversion label vs truth (Y0)    44,740 / 44,746 history leads (6 hidden by a quarantined subscription)
   · acquisition channel vs truth      87.7% — no analytics consent, stripped UTMs
+  · out-of-time AUC (launch cohort)   0.726 vs 0.735 in validation · ceiling 0.839 (the true p0)
+  · propensity ≠ uplift               true uplift by score decile: 2.5 3.1 3.2 3.2 3.1 2.9 2.7 2.5 2.4 2.2 p.p.
 ```
 
 - **A business with a known answer.** *CaixaFlow* (fictional B2B SaaS for SMBs) generates a year of
@@ -92,6 +95,10 @@ Scorecard — the stack vs the planted truth (evaluation only)
   per field. B2B billing is matched to the account, not to an email. → [identity
   resolution](docs/identity-resolution.md) · [system of record](docs/system-of-record.md) ·
   [warehouse](warehouse/README.md)
+- **A score that knows its limits.** Features are cut at each lead's decision moment in dbt, and a
+  time-travel test proves no feature sees the future. A calibrated logistic model beats a boosted
+  challenger and the hand-raiser rule on a later period — and the scorecard shows the catch: the
+  true uplift peaks in the middle deciles, not at the top. → [model card](docs/model-card.md)
 
 ## Quickstart
 
@@ -107,7 +114,7 @@ make test    # run the test suite
 $ mos status          # what each layer does and which step delivers it
 $ mos demo            # simulate → collect → transform → score → activate → measure
 $ make dbt            # build the warehouse (dbt on DuckDB) on its own
-$ mos scorecard       # grade L1–L2 against the simulator's planted truth
+$ mos scorecard       # grade L1–L3 against the simulator's planted truth
 $ make docs           # dbt docs site: lineage, contracts, owners
 ```
 
@@ -135,7 +142,9 @@ tests/            test suite (also run in CI)
   [closed-loop simulation](docs/adr/0004-closed-loop-simulation.md) ·
   [data contracts + GA4 export](docs/adr/0005-data-contracts-hybrid-ga4.md) ·
   [deterministic identity graph](docs/adr/0006-deterministic-identity-graph.md) ·
-  [incremental GA4 with lookback](docs/adr/0007-incremental-ga4-with-lookback.md)
+  [incremental GA4 with lookback](docs/adr/0007-incremental-ga4-with-lookback.md) ·
+  [calibrated logistic on point-in-time features](docs/adr/0008-calibrated-logistic-point-in-time-features.md)
+- [Model card](docs/model-card.md) — the lead score: data, validation, calibration, limits, monitoring
 - [Roadmap](docs/roadmap.md)
 
 ## Credits

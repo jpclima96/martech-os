@@ -10,9 +10,9 @@ incrementalidade embutida.**
 
 🇺🇸 [Read in English](README.md)
 
-> 🚧 **Construído em público, uma camada por pull request.** Os Passos 0–2 estão prontos: a
-> fundação, o negócio simulado, a camada de coleta e o registro do cliente. O resto chega em ordem —
-> veja o [roadmap](docs/roadmap.md) (em inglês).
+> 🚧 **Construído em público, uma camada por pull request.** Os Passos 0–3 estão prontos: a
+> fundação, o negócio simulado, a coleta, o registro do cliente e o score de leads. O resto chega em
+> ordem — veja o [roadmap](docs/roadmap.md) (em inglês).
 
 ## Por que este projeto
 
@@ -48,7 +48,7 @@ flowchart LR
 | **L0** Mundo simulado | SaaS B2B com seed, circuito fechado, resultados potenciais com efeito heterogêneo plantado, 20+ armadilhas de qualidade plantadas | ✅ Passo 1 |
 | **L1** Coleta de dados | Tracking plan → contratos JSON Schema versionados, formato do export GA4, validação + quarentena conferida contra o livro de armadilhas, auditoria de UTM | ✅ Passo 1 |
 | **L2** Registro do cliente | Camadas no dbt, GA4 incremental com janela de lookback, grafo de identidade, contratos de modelo aplicados, unit tests, matriz de sistema de registro | ✅ Passo 2 |
-| **L3** Modelos | Propensão de lead com validação temporal, calibração e model card | ⏳ Passo 3 |
+| **L3** Modelos | Propensão de lead sobre features point-in-time no dbt (teste de vazamento por viagem no tempo), validação temporal, calibração, challenger, reason codes, model card | ✅ Passo 3 |
 | **L4** Ativação | Reverse ETL com campos dedicados, lotes registrados e reversíveis, gate de consentimento, holdout | ⏳ Passo 4 |
 | **L5** Mensuração ⭐ | Pré-registro, poder estatístico, ingênuo vs. incremental, CUPED, CATE, recuperação da verdade | ⏳ Passo 5 |
 
@@ -58,23 +58,26 @@ CRM, medir sem holdout — é demonstrada e evitada.
 
 ## O que já existe
 
-`make demo` na escala cheia (≈ 90 s num notebook) termina com um **placar contra a verdade
+`make demo` na escala cheia (≈ 80 s num notebook) termina com um **placar contra a verdade
 plantada**:
 
 ```text
-✓ L0 simulate   60,000 leads (15,000 in the launch cohort) · 1,528,328 records in 481 files · 9,418 malformed planted
-✓ L1 collect    1,528,328 received · 1,518,910 loaded · 9,418 quarantined · 101,130 UTM values outside the vocabulary
-✓ L2 transform  dbt build passed (20 models, 2 seeds, 73 tests, 2 unit tests) · 59,670 contacts from 62,489 lead records
+✓ L0 simulate   60,000 leads (15,000 in the launch cohort) · 1,525,329 records in 481 files · 9,412 malformed planted
+✓ L1 collect    1,525,329 received · 1,515,917 loaded · 9,412 quarantined · 101,130 UTM values outside the vocabulary
+✓ L2 transform  dbt build passed (22 models, 2 seeds, 78 tests, 2 unit tests) · 59,673 contacts from 62,494 lead records
+✓ L3 score      logistic v1 · validation AUC 0.735 (challenger 0.727 · rule 0.660) · Brier 0.0603 · top-decile lift 3.1×
 
 Scorecard — the stack vs the planted truth (evaluation only)
   ✓ quarantine = trap ledger          15/15 malformation classes caught exactly
-  ✓ duplicate deliveries removed      3,926 / 3,926 planted
+  ✓ duplicate deliveries removed      3,896 / 3,896 planted
   ✓ late GA4 rows kept                21,998 / 21,998 planted (incremental lookback window)
   ✓ bot sessions filtered             precision 100.0% · recall 100.0%
-  ✓ identity: lead records → person   precision 100.0% · recall 100.0% (2,819 same-person pairs)
-  ✓ subscriptions → right contact     99.4% vs 74.8% with a naive email join
-  ✓ conversion label vs truth (Y0)    44,739 / 44,744 history leads (5 hidden by a quarantined subscription)
+  ✓ identity: lead records → person   precision 100.0% · recall 100.0% (2,821 same-person pairs)
+  ✓ subscriptions → right contact     99.4% vs 75.0% with a naive email join
+  ✓ conversion label vs truth (Y0)    44,740 / 44,746 history leads (6 hidden by a quarantined subscription)
   · acquisition channel vs truth      87.7% — no analytics consent, stripped UTMs
+  · out-of-time AUC (launch cohort)   0.726 vs 0.735 in validation · ceiling 0.839 (the true p0)
+  · propensity ≠ uplift               true uplift by score decile: 2.5 3.1 3.2 3.2 3.1 2.9 2.7 2.5 2.4 2.2 p.p.
 ```
 
 - **Um negócio com resposta conhecida.** A *CaixaFlow* (SaaS B2B fictício para PMEs) gera um ano de
@@ -95,6 +98,11 @@ Scorecard — the stack vs the planted truth (evaluation only)
   dono por campo. A cobrança B2B casa com a conta, não com um e-mail. →
   [identity resolution](docs/identity-resolution.md) · [sistema de registro](docs/system-of-record.md)
   · [warehouse](warehouse/README.md)
+- **Um score que conhece seus limites.** As features são cortadas no momento de decisão de cada
+  lead, no dbt, e um teste de "viagem no tempo" prova que nenhuma enxerga o futuro. Uma regressão
+  logística calibrada vence um challenger de boosting e a regra de "levantou a mão" num período
+  posterior — e o placar mostra o detalhe: o uplift verdadeiro é maior nos decis do meio, não no
+  topo. → [model card](docs/model-card.md)
 
 ## Como rodar
 
@@ -122,8 +130,8 @@ tests/            testes (também rodam no CI)
 - [Arquitetura](docs/architecture.md) · [Mundo simulado](docs/simulator.md) ·
   [Contratos de dados](docs/data-contracts.md) · [Warehouse](warehouse/README.md) ·
   [Identity resolution](docs/identity-resolution.md) · [Sistema de registro](docs/system-of-record.md)
-  · [Roadmap](docs/roadmap.md)
-- Decisões: [ADRs 0001–0007](docs/adr/)
+  · [Model card](docs/model-card.md) · [Roadmap](docs/roadmap.md)
+- Decisões: [ADRs 0001–0008](docs/adr/)
 
 ## Créditos
 
