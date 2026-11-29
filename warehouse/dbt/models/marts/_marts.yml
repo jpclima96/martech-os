@@ -324,3 +324,73 @@ models:
         data_type: decimal(12, 2)
       - name: conversion_rate_60d
         data_type: double
+
+  - name: fct_lead_features
+    description: >
+      Point-in-time features — what the stack could know about each lead at its decision moment
+      (activity strictly before decision_at). One row per contact, both cohorts. The input of the
+      L3 propensity model; its leakage guard is the time-travel test in tests/test_scoring.py.
+    config:
+      contract: {enforced: true}
+    columns:
+      - name: person_id
+        data_type: varchar
+        constraints: [{type: not_null}]
+        data_tests:
+          - unique
+          - relationships:
+              arguments:
+                to: ref('fct_leads')
+                field: person_id
+      - name: lead_id
+        data_type: varchar
+      - name: cohort
+        data_type: varchar
+      - name: lead_date
+        data_type: date
+      - name: lead_created_at
+        data_type: timestamptz
+      - name: decision_at
+        data_type: timestamptz
+        description: Features use only activity strictly before this moment.
+      - name: form_id
+        data_type: varchar
+      - name: company_size
+        data_type: varchar
+      - name: role
+        data_type: varchar
+      - name: acquisition_channel_group
+        data_type: varchar
+      - name: sessions
+        data_type: bigint
+        description: Web sessions before the decision (pre-lead browsing included).
+      - name: page_views
+        data_type: bigint
+      - name: engagement_seconds
+        data_type: bigint
+      - name: pricing_page_views
+        data_type: bigint
+        description: Views of /precos before the decision.
+      - name: days_active
+        data_type: bigint
+        description: Distinct local days with a page view.
+      - name: first_seen_days_before_lead
+        data_type: bigint
+        description: Days between the first page view and the lead.
+      - name: emails_opened
+        data_type: bigint
+      - name: emails_clicked
+        data_type: bigint
+      - name: clicked_pricing
+        data_type: boolean
+        description: Clicked an email link to /precos.
+      - name: booked_demo
+        data_type: boolean
+      - name: started_trial
+        data_type: boolean
+      - name: repeat_form_fills
+        data_type: bigint
+        description: Extra lead forms submitted before the decision.
+      - name: label_converted_60d
+        data_type: boolean
+        description: Training label (history cohort); null for the launch cohort.
