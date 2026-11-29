@@ -10,9 +10,9 @@ built in.**
 
 🇧🇷 [Leia em português](README.pt-BR.md)
 
-> 🚧 **Built in public, one layer per pull request.** Steps 0–1 are done: the foundation, the
-> simulated business and the collection layer. The rest land in order — see the
-> [roadmap](docs/roadmap.md).
+> 🚧 **Built in public, one layer per pull request.** Steps 0–2 are done: the foundation, the
+> simulated business, the collection layer and the customer record. The rest land in order — see
+> the [roadmap](docs/roadmap.md).
 
 ## Why this project
 
@@ -48,7 +48,7 @@ flowchart LR
 |---|---|---|
 | **L0** Simulated world | Seeded B2B SaaS business, closed loop, potential outcomes with a planted heterogeneous effect, 20+ planted data-quality traps | ✅ Step 1 |
 | **L1** Data collection | Tracking plan → versioned JSON Schema contracts, GA4 export shape, validation + quarantine reconciled against the trap ledger, UTM audit | ✅ Step 1 |
-| **L2** Customer record | dbt layering, identity resolution, model contracts, tests, system-of-record matrix | ⏳ Step 2 |
+| **L2** Customer record | dbt layering, incremental GA4 with a lookback window, identity graph, enforced model contracts, unit tests, system-of-record matrix | ✅ Step 2 |
 | **L3** Models | Lead propensity with temporal validation, calibration and a model card | ⏳ Step 3 |
 | **L4** Activation | Reverse ETL with dedicated fields, logged/reversible batches, consent gate, holdout | ⏳ Step 4 |
 | **L5** Measurement ⭐ | Pre-registration, power, naive vs. incremental, CUPED, CATE, truth recovery | ⏳ Step 5 |
@@ -59,12 +59,22 @@ measuring without a holdout — is demonstrated and guarded against.
 
 ## What's in it so far
 
-`make demo` at full scale (≈ 80 s on a laptop):
+`make demo` at full scale (≈ 90 s on a laptop) ends with a **scorecard against the planted truth**:
 
 ```text
 ✓ L0 simulate   60,000 leads (15,000 in the launch cohort) · 1,528,328 records in 481 files · 9,418 malformed planted
 ✓ L1 collect    1,528,328 received · 1,518,910 loaded · 9,418 quarantined · 101,130 UTM values outside the vocabulary
-✓ L2 transform  dbt build passed
+✓ L2 transform  dbt build passed (20 models, 2 seeds, 73 tests, 2 unit tests) · 59,670 contacts from 62,489 lead records
+
+Scorecard — the stack vs the planted truth (evaluation only)
+  ✓ quarantine = trap ledger          15/15 malformation classes caught exactly
+  ✓ duplicate deliveries removed      3,926 / 3,926 planted
+  ✓ late GA4 rows kept                21,998 / 21,998 planted (incremental lookback window)
+  ✓ bot sessions filtered             precision 100.0% · recall 100.0%
+  ✓ identity: lead records → person   precision 100.0% · recall 100.0% (2,819 same-person pairs)
+  ✓ subscriptions → right contact     99.4% vs 74.8% with a naive email join
+  ✓ conversion label vs truth (Y0)    44,739 / 44,744 history leads (5 hidden by a quarantined subscription)
+  · acquisition channel vs truth      87.7% — no analytics consent, stripped UTMs
 ```
 
 - **A business with a known answer.** *CaixaFlow* (fictional B2B SaaS for SMBs) generates a year of
@@ -77,6 +87,11 @@ measuring without a holdout — is demonstrated and guarded against.
   CI fails on drift. → [data contracts](docs/data-contracts.md) · [tracking plan](docs/tracking-plan.md)
 - **The trap ledger is the test oracle.** Every defect the simulator plants is counted. The
   quarantine must match it *exactly*, per source and reason, and `received = loaded + quarantined`.
+- **One governed profile per person.** dbt on DuckDB: staging → an identity graph in SQL
+  (minimum-label propagation, convergence tested) → marts with **enforced contracts** and one owner
+  per field. B2B billing is matched to the account, not to an email. → [identity
+  resolution](docs/identity-resolution.md) · [system of record](docs/system-of-record.md) ·
+  [warehouse](warehouse/README.md)
 
 ## Quickstart
 
@@ -92,6 +107,8 @@ make test    # run the test suite
 $ mos status          # what each layer does and which step delivers it
 $ mos demo            # simulate → collect → transform → score → activate → measure
 $ make dbt            # build the warehouse (dbt on DuckDB) on its own
+$ mos scorecard       # grade L1–L2 against the simulator's planted truth
+$ make docs           # dbt docs site: lineage, contracts, owners
 ```
 
 ## Repository map
@@ -110,11 +127,15 @@ tests/            test suite (also run in CI)
 - [Architecture](docs/architecture.md) — the loop, the module map, the anchor use case end to end
 - [Simulated world](docs/simulator.md) — causal model, timeline, calibration, trap catalogue
 - [Data contracts](docs/data-contracts.md) — tracking plan, SchemaVer, GA4 on the export, quarantine
+- [Warehouse](warehouse/README.md) · [identity resolution](docs/identity-resolution.md) ·
+  [system of record](docs/system-of-record.md) — the dbt customer record and how it is graded
 - Decision records: [local-first stack](docs/adr/0001-local-first-stack.md) ·
   [synthetic data with planted truth](docs/adr/0002-synthetic-data-planted-truth.md) ·
   [measurement as the showcase](docs/adr/0003-measurement-showcase.md) ·
   [closed-loop simulation](docs/adr/0004-closed-loop-simulation.md) ·
-  [data contracts + GA4 export](docs/adr/0005-data-contracts-hybrid-ga4.md)
+  [data contracts + GA4 export](docs/adr/0005-data-contracts-hybrid-ga4.md) ·
+  [deterministic identity graph](docs/adr/0006-deterministic-identity-graph.md) ·
+  [incremental GA4 with lookback](docs/adr/0007-incremental-ga4-with-lookback.md)
 - [Roadmap](docs/roadmap.md)
 
 ## Credits
