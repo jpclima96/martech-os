@@ -46,7 +46,7 @@ arm each lead was assigned. The stack decides before the outcome exists, as in p
 | L0 Simulated world | — (the business itself) | [`src/martech_os/simulator`](../src/martech_os/simulator) | `mos simulate` |
 | L1 Data collection | Capture events and records from every touchpoint | [`src/martech_os/collection`](../src/martech_os/collection) + [`tracking/`](../tracking) | `mos collect` · `mos contracts generate\|check` |
 | L2 Customer record | Unify and govern one profile per person | [`warehouse/dbt`](../warehouse) | `mos transform` / `make dbt` · `mos scorecard` |
-| L3 Models | Predict, classify and generate | [`src/martech_os/scoring`](../src/martech_os/scoring) | `mos score` |
+| L3 Models | Predict, classify and generate | [`src/martech_os/scoring`](../src/martech_os/scoring) · features in [`fct_lead_features`](../warehouse/dbt/models/marts/fct_lead_features.sql) | `mos score` |
 | L4 Activation | Put model output into channels and workflows | [`src/martech_os/activation`](../src/martech_os/activation) | `mos activate` |
 | L5 Measurement | Judge what worked and feed it back | [`src/martech_os/measurement`](../src/martech_os/measurement) | `mos measure` |
 
@@ -70,7 +70,7 @@ Adapted from the article's own walk-through ("the model is one step in seven"):
 |---|---|---|---|
 | 1 | Collect | L1 | Form fills, page views, email events and ad costs arrive with consent flags and UTMs, validated against data contracts. |
 | 2 | Resolve | L2 | Events are matched to one person (normalised email/phone → identity graph); consent attaches to the profile. |
-| 3 | Score | L3 | A propensity model reads recent behaviour and writes a score + reason code per lead. |
+| 3 | Score | L3 | A calibrated propensity model reads behaviour *before the decision moment* (point-in-time dbt features) and writes a score, decile and reason codes per lead to `ml.lead_scores` ([model card](model-card.md)). |
 | 4 | Sync | L3 → L4 | Scores are written to dedicated CRM fields and to the email tool, under write-back rules. |
 | 5 | Act | L4 | Eligible, consented leads get the AI nurture sequence; a randomised holdout gets the standard path. |
 | 6 | Measure | L5 | Conversion of treated vs. holdout leads, against a pre-registered analysis plan. |
