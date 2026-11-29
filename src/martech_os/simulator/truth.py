@@ -57,11 +57,18 @@ def write_truth(
         }
     )
     identity = pd.DataFrame(
-        [("crm_lead_id", lead_id, person) for lead_id, person, _ in lead_ids]
-        + [("ga4_client_id", cid, person) for cid, person in web.cookies]
-        + [("billing_account_id", acc, person) for acc, person in accounts],
-        columns=["record_type", "record_id", "person_id"],
+        [
+            ("crm_lead_id", lead_id, person, "primary_lead" if primary else "repeat_lead")
+            for lead_id, person, primary in lead_ids
+        ]
+        + [("ga4_client_id", cid, person, kind) for cid, person, kind in web.cookies]
+        + [("billing_account_id", acc, person, "account") for acc, person in accounts],
+        columns=["record_type", "record_id", "person_id", "detail"],
     )
+    # Who is behind every person id: leads, visitors who never convert, and bots.
+    kinds = {i: "lead" for i in range(leads.n)}
+    kinds.update({person: kind for _, person, kind in web.cookies if kind in {"anonymous", "bot"}})
+    persons = pd.DataFrame(sorted(kinds.items()), columns=["person_id", "kind"])
     ledger_df = pd.DataFrame(ledger.rows())
 
     launch = leads.launch
@@ -86,6 +93,7 @@ def write_truth(
             "world_config": config_df,
             "lead_outcomes": outcomes,
             "identity_map": identity,
+            "persons": persons,
             "trap_ledger": ledger_df,
             "summary": summary_df,
         }.items():

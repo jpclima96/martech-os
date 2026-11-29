@@ -51,7 +51,8 @@ Y1 = U < p1        outcome with AI nurture        (Y1 ≥ Y0: treatment never hu
 
 Both outcomes are stored for every launch lead, so the **true effect in the sample** (SATE) is known
 exactly, and so is its expected value (ATE). A conversion happens on a day drawn from
-`decision_day + 1 + Gamma(2, 9)`, capped at the 60-day window. No lead converts before the stack has
+`decision_day + 1 + Gamma(2, 9)`, capped at the 60-day window. The subscription starts in the half
+day before that day's mark, so "converted within 60 days" is never ambiguous. No lead converts before the stack has
 had a chance to act.
 
 ## The timeline: a closed loop
@@ -126,7 +127,8 @@ The **ground truth** goes to a separate file, `data/truth.duckdb`:
 | Table | Content |
 |---|---|
 | `lead_outcomes` | Per person: cohort, channel, intent, `p0`, `τ`, `p1`, `U`, `Y0`, `Y1`, conversion day, decision moment |
-| `identity_map` | Person → every record that belongs to them (CRM lead ids, GA4 client ids, billing accounts) — the answer key for identity resolution in Step 2 |
+| `identity_map` | Person → every record that belongs to them (CRM lead ids, GA4 client ids, billing accounts), with a `detail` (primary / repeat lead, primary / second device) — the answer key for identity resolution |
+| `persons` | Who is behind every person id: `lead`, `anonymous` visitor or `bot` — the answer key for the bot filter |
 | `trap_ledger` | Exact planted count per (source, trap, detail) |
 | `summary`, `world_config` | Headline numbers and the config that produced them |
 
