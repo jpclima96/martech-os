@@ -48,6 +48,22 @@ models:
       - name: lead_id
         data_tests: [unique, not_null]
 
+  - name: int_lead_activity
+    description: >
+      Every contact's activity as one timestamped stream (page views through resolved cookies,
+      email events, demos, trials, form fills). Features are cut from it at the decision moment.
+    columns:
+      - name: person_id
+        data_tests: [not_null]
+      - name: event_at
+        data_tests: [not_null]
+      - name: activity_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [page_view, email_sent, email_opened, email_clicked, email_unsubscribed,
+                         demo_booked, trial_started, form_fill]
+
 unit_tests:
   - name: test_machine_speed_sessions_are_bots
     description: >
