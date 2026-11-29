@@ -345,3 +345,35 @@ def check_docs(plan: TrackingPlan) -> list[str]:
     if not path.exists() or path.read_text(encoding="utf-8") != render_docs(plan):
         return ["stale docs/tracking-plan.md (run `make contracts`)"]
     return []
+
+
+# -- UTM vocabulary as a dbt seed ---------------------------------------------------------------
+# L1 reports UTM values outside the vocabulary; L2 maps them. Both read the same YAML: the seed is
+# generated from it (never edited by hand) and checked for drift like the contracts.
+
+
+def utm_seed_path() -> Path:
+    return config.dbt_project_dir() / "seeds" / "utm_vocabulary.csv"
+
+
+def render_utm_seed(vocabulary: dict[str, dict[str, str]]) -> str:
+    """One row per (field, lookup value): lookup values are lower-cased and trimmed variants."""
+    lines = ["utm_field,lookup_value,canonical_value,is_canonical"]
+    for field_name in sorted(vocabulary):
+        for value, canonical in sorted(vocabulary[field_name].items()):
+            is_canonical = "true" if value == canonical else "false"
+            lines.append(f'{field_name},"{value}",{canonical},{is_canonical}')
+    return "\n".join(lines) + "\n"
+
+
+def write_utm_seed(vocabulary: dict[str, dict[str, str]]) -> Path:
+    path = utm_seed_path()
+    path.write_text(render_utm_seed(vocabulary), encoding="utf-8")
+    return path
+
+
+def check_utm_seed(vocabulary: dict[str, dict[str, str]]) -> list[str]:
+    path = utm_seed_path()
+    if not path.exists() or path.read_text(encoding="utf-8") != render_utm_seed(vocabulary):
+        return ["stale warehouse/dbt/seeds/utm_vocabulary.csv (run `make contracts`)"]
+    return []

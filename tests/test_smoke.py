@@ -33,12 +33,13 @@ def test_demo_runs_end_to_end(tmp_path, monkeypatch):
 
     assert result.exit_code == 0, result.output
     assert "3 ok" in result.output and "0 failed" in result.output  # L0, L1, L2 implemented
+    assert "Scorecard" in result.output and "identity: lead records" in result.output
     warehouse = tmp_path / "warehouse.duckdb"
     assert warehouse.exists(), "the transform layer should build the DuckDB warehouse"
     # Same connection config as dbt-duckdb, which keeps the file open in-process (later layers
     # read the warehouse the same way).
     with duckdb.connect(str(warehouse)) as con:
-        (rows,) = con.execute("select count(*) from main.stack_layers").fetchone()
+        (rows,) = con.execute("select count(*) from seeds.stack_layers").fetchone()
         (raw_tables,) = con.execute(
             "select count(*) from duckdb_tables() where schema_name = 'raw'"
         ).fetchone()

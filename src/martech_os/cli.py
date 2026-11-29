@@ -86,28 +86,53 @@ app.add_typer(contracts_app, name="contracts")
 @contracts_app.command("generate")
 def contracts_generate() -> None:
     """Regenerate tracking/contracts/ and docs/tracking-plan.md from the tracking plan."""
-    from martech_os.collection.contracts import write_contracts, write_docs
-    from martech_os.collection.plan import load_plan
+    from martech_os.collection.contracts import write_contracts, write_docs, write_utm_seed
+    from martech_os.collection.plan import load_plan, load_utm_vocabulary
 
     plan = load_plan()
     written = write_contracts(plan)
     write_docs(plan)
-    typer.echo(f"  ✓ {len(written)} contracts + docs/tracking-plan.md generated from the plan")
+    write_utm_seed(load_utm_vocabulary())
+    typer.echo(
+        f"  ✓ {len(written)} contracts + docs/tracking-plan.md + the UTM vocabulary seed "
+        "generated from tracking/"
+    )
 
 
 @contracts_app.command("check")
 def contracts_check() -> None:
     """Fail if contracts or docs drift from the tracking plan (used in CI)."""
-    from martech_os.collection.contracts import check_contracts, check_docs
-    from martech_os.collection.plan import load_plan
+    from martech_os.collection.contracts import check_contracts, check_docs, check_utm_seed
+    from martech_os.collection.plan import load_plan, load_utm_vocabulary
 
     plan = load_plan()
-    problems = check_contracts(plan) + check_docs(plan)
+    problems = check_contracts(plan) + check_docs(plan) + check_utm_seed(load_utm_vocabulary())
     for problem in problems:
         typer.echo(f"  ✗ {problem}")
     if problems:
         raise typer.Exit(code=1)
-    typer.echo(f"  ✓ {len(plan.events)} contracts and the docs match the tracking plan")
+    typer.echo(f"  ✓ {len(plan.events)} contracts, the docs and the UTM seed match tracking/")
+
+
+def _scorecard() -> bool:
+    """Print the scorecard; False when a check failed or the data isn't there."""
+    from martech_os.measurement import scorecard
+
+    if not scorecard.available():
+        typer.echo("  · no world yet: run `mos simulate`, `mos collect` and `mos transform` first")
+        return False
+    checks = scorecard.build()
+    for line in scorecard.render(checks):
+        typer.echo(line)
+    return not any(check.passed is False for check in checks)
+
+
+@app.command("scorecard")
+def scorecard_command() -> None:
+    """Compare what L1–L2 produced with the simulator's planted truth (evaluation only)."""
+    typer.echo("Scorecard — the stack vs the planted truth\n")
+    if not _scorecard():
+        raise typer.Exit(code=1)
 
 
 @app.command()
@@ -124,6 +149,9 @@ def demo() -> None:
     )
     if counts["failed"]:
         raise typer.Exit(code=1)
+    if all(result.status == "ok" for _, result in results[:3]):
+        typer.echo("\nScorecard — the stack vs the planted truth (evaluation only)\n")
+        _scorecard()
 
 
 if __name__ == "__main__":

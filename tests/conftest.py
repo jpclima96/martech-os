@@ -1,4 +1,4 @@
-"""Shared fixtures: one tiny simulated world, generated and collected once per test session."""
+"""Shared fixtures: one tiny simulated world — simulated, collected and transformed once."""
 
 from __future__ import annotations
 
@@ -35,8 +35,9 @@ def data_env(data_dir: Path, scale: str = "tiny") -> Iterator[None]:
 class World:
     """A simulated + collected tiny world, with handles to its landing zone and databases."""
 
-    def __init__(self, root: Path) -> None:
+    def __init__(self, root: Path, transform_detail: str = "") -> None:
         self.root = root
+        self.transform_detail = transform_detail
         self.landing = root / "landing"
         self.truth_path = root / "truth.duckdb"
         self.warehouse_path = root / "warehouse.duckdb"
@@ -54,10 +55,13 @@ class World:
 def world(tmp_path_factory: pytest.TempPathFactory) -> Iterator[World]:
     from martech_os.collection import run as collect
     from martech_os.simulator import run as simulate
+    from martech_os.warehouse import run as transform
 
     root = tmp_path_factory.mktemp("world")
     with data_env(root):
         assert simulate(seed=TINY_SEED).status == "ok"
         collected = collect()
         assert collected.status == "ok", collected.detail
-        yield World(root)
+        transformed = transform()
+        assert transformed.status == "ok", transformed.detail
+        yield World(root, transformed.detail)

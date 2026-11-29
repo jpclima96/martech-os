@@ -209,7 +209,8 @@ class LeadWeb:
 class WebWorld:
     hits: list[Hit] = field(default_factory=list)
     leads: list[LeadWeb] = field(default_factory=list)
-    cookies: list[tuple[str, int]] = field(default_factory=list)  # (client id, person id)
+    # (client id, person id, kind): primary_device | second_device | anonymous | bot
+    cookies: list[tuple[str, int, str]] = field(default_factory=list)
     paid_landings: Counter = field(default_factory=Counter)  # (campaign, local day) -> landings
     counts: Counter = field(default_factory=Counter)
 
@@ -377,7 +378,7 @@ class WebGenerator:
             else:
                 touch = channel.first_touch
             cookie = self._cookie(first_seen, touch, self._device(channel))
-            world.cookies.append((cookie.id, i))
+            world.cookies.append((cookie.id, i, "primary_device"))
             if channel.paid:
                 world.paid_landings[(campaign, self.local_day(first_seen))] += 1
 
@@ -416,7 +417,7 @@ class WebGenerator:
             mobile = None
             if leads.second_cookie[i]:
                 mobile = self._cookie(created + DAY, DIRECT_TOUCH, MOBILE[int(rng.integers(0, 2))])
-                world.cookies.append((mobile.id, i))
+                world.cookies.append((mobile.id, i, "second_device"))
                 world.counts["second_cookie_persons"] += 1
 
             # Post-lead sessions (and a possible second form fill), emitted in time order so that
@@ -458,7 +459,7 @@ class WebGenerator:
                 else (DIRECT_TOUCH if channel.paid else channel.first_touch)
             )
             cookie = self._cookie(first_seen, touch, self._device(channel))
-            world.cookies.append((cookie.id, person))
+            world.cookies.append((cookie.id, person, "anonymous"))
             if channel.paid:
                 world.paid_landings[(campaign, self.local_day(first_seen))] += 1
             geo = self._geo()
@@ -479,7 +480,7 @@ class WebGenerator:
         for k in range(n):
             start = float(rng.uniform(starts[0], starts[-1]))
             cookie = self._cookie(start, DIRECT_TOUCH, BOT_DEVICE)
-            world.cookies.append((cookie.id, person_offset + k))
+            world.cookies.append((cookie.id, person_offset + k, "bot"))
             pages = [GENERIC_PATHS[int(rng.integers(0, len(GENERIC_PATHS)))]
                      for _ in range(int(rng.integers(8, 41)))]  # fmt: skip
             self.session(start, cookie, True, pages, BOT_GEO, person_offset + k, bot=True)
@@ -639,11 +640,10 @@ def billing_events(cfg: SimConfig, rng: np.random.Generator, leads: Leads,
         account_id = f"A{len(accounts) + 1:07d}"
         accounts.append((account_id, int(i)))
         plan = PLAN_BY_SIZE[leads.size[i]]
-        ts = (
-            float(leads.created[i])
-            + int(leads.conversion_day[i]) * DAY
-            + float(rng.uniform(0, 0.5)) * DAY
-        )
+        # Within the 60-day window by construction: on conversion day d the subscription starts in
+        # the half day before the d-day mark, so "converted within 60 days" is unambiguous.
+        day = int(leads.conversion_day[i]) - float(rng.uniform(0, 0.5))
+        ts = float(leads.created[i]) + day * DAY
         props = {
             "subscription_id": f"S{len(accounts):07d}",
             "account_id": account_id,
