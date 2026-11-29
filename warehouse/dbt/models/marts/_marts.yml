@@ -1,0 +1,326 @@
+version: 2
+
+# Marts are the governed customer record: contracts enforced (names + types), one owner system per
+# field (meta.system_of_record — see docs/system-of-record.md), tests on every key.
+
+models:
+  - name: dim_contacts
+    description: >
+      The golden record — one row per person who became a lead, after identity resolution.
+      Field-by-field survivorship: CRM values by latest non-null; consent by the latest explicit
+      choice, revoked by an ESP unsubscribe.
+    config:
+      contract: {enforced: true}
+    columns:
+      - name: person_id
+        data_type: varchar
+        description: Resolved person (identity graph component).
+        constraints: [{type: not_null}]
+        data_tests: [unique]
+        meta: {system_of_record: identity graph}
+      - name: primary_lead_id
+        data_type: varchar
+        description: The person's first lead record.
+        data_tests: [unique, not_null]
+        meta: {system_of_record: crm}
+      - name: first_lead_at
+        data_type: timestamptz
+        meta: {system_of_record: crm}
+      - name: email
+        data_type: varchar
+        description: Normalised email of the first lead.
+        data_tests: [not_null]
+        meta: {system_of_record: crm}
+      - name: emails
+        data_type: varchar[]
+        description: Every normalised email the person used across lead records.
+        meta: {system_of_record: crm}
+      - name: first_name
+        data_type: varchar
+        meta: {system_of_record: crm (latest non-null)}
+      - name: last_name
+        data_type: varchar
+        meta: {system_of_record: crm (latest non-null)}
+      - name: phone
+        data_type: varchar
+        meta: {system_of_record: crm (latest non-null)}
+      - name: company_name
+        data_type: varchar
+        meta: {system_of_record: crm (latest non-null)}
+      - name: company_domain
+        data_type: varchar
+        meta: {system_of_record: crm (latest non-null)}
+      - name: company_size
+        data_type: varchar
+        meta: {system_of_record: crm (latest)}
+      - name: role
+        data_type: varchar
+        meta: {system_of_record: crm (latest)}
+      - name: lead_count
+        data_type: bigint
+        description: Lead records merged into this person (> 1 = repeat form fills).
+      - name: ga_client_ids
+        data_type: varchar[]
+        description: GA4 client ids resolved to this person.
+        meta: {system_of_record: ga4 via crm hidden field}
+      - name: first_form_id
+        data_type: varchar
+        meta: {system_of_record: crm}
+      - name: acquisition_channel
+        data_type: varchar
+        description: >
+          First-touch channel: UTMs captured by the form → the ad campaign they name → GA4 first
+          touch of the captured cookie → unknown.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [meta, google_ads, linkedin, organic_search, referral, direct, unknown]
+        meta: {system_of_record: crm utms, then ga4}
+      - name: acquisition_channel_group
+        data_type: varchar
+      - name: consent_marketing
+        data_type: boolean
+        description: Latest explicit marketing-consent choice on a form. Null = never recorded.
+        meta: {system_of_record: crm (latest explicit choice)}
+      - name: consent_captured_at
+        data_type: timestamptz
+        meta: {system_of_record: crm}
+      - name: unsubscribed_at
+        data_type: timestamptz
+        meta: {system_of_record: esp}
+      - name: can_receive_marketing
+        data_type: boolean
+        description: Consented and not unsubscribed — the gate L4 applies before any send.
+        constraints: [{type: not_null}]
+
+  - name: dim_accounts
+    description: >
+      One row per company, keyed by its domain (free-mail domains excluded). Subscriptions are
+      account-level and linked by company domain, then by a contact's billing email.
+    config:
+      contract: {enforced: true}
+    columns:
+      - name: account_domain
+        data_type: varchar
+        constraints: [{type: not_null}]
+        data_tests: [unique]
+      - name: company_name
+        data_type: varchar
+        meta: {system_of_record: crm}
+      - name: first_contact_person_id
+        data_type: varchar
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_contacts')
+                field: person_id
+      - name: first_lead_at
+        data_type: timestamptz
+      - name: contacts
+        data_type: bigint
+      - name: subscription_id
+        data_type: varchar
+        data_tests: [unique]
+        meta: {system_of_record: billing}
+      - name: billing_account_id
+        data_type: varchar
+        meta: {system_of_record: billing}
+      - name: subscription_started_at
+        data_type: timestamptz
+        meta: {system_of_record: billing}
+      - name: plan
+        data_type: varchar
+        meta: {system_of_record: billing}
+      - name: mrr_brl
+        data_type: decimal(12, 2)
+        meta: {system_of_record: billing}
+      - name: billing_email
+        data_type: varchar
+        meta: {system_of_record: billing}
+      - name: link_method
+        data_type: varchar
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [company_domain, billing_email]
+      - name: is_customer
+        data_type: boolean
+        constraints: [{type: not_null}]
+
+  - name: fct_leads
+    description: >
+      One row per contact — the unit the stack scores (L3), randomises (L4) and measures (L5).
+      Features must come from data before decision_at. converted_60d is the label for the history
+      cohort; launch-cohort outcomes stay null until the simulator's response phase (Step 4).
+    config:
+      contract: {enforced: true}
+    columns:
+      - name: person_id
+        data_type: varchar
+        constraints: [{type: not_null}]
+        data_tests:
+          - unique
+          - relationships:
+              arguments:
+                to: ref('dim_contacts')
+                field: person_id
+      - name: lead_id
+        data_type: varchar
+        data_tests: [unique, not_null]
+      - name: lead_created_at
+        data_type: timestamptz
+        data_tests: [not_null]
+      - name: decision_at
+        data_type: timestamptz
+        description: lead_created_at + decision_after_days — when L3 scores and L4 assigns.
+        data_tests: [not_null]
+      - name: cohort
+        data_type: varchar
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [history, launch]
+      - name: lead_date
+        data_type: date
+      - name: form_id
+        data_type: varchar
+      - name: company_size
+        data_type: varchar
+      - name: role
+        data_type: varchar
+      - name: acquisition_channel
+        data_type: varchar
+      - name: acquisition_channel_group
+        data_type: varchar
+      - name: consent_at_lead
+        data_type: boolean
+      - name: unsubscribed_before_decision
+        data_type: boolean
+      - name: is_eligible_for_nurture
+        data_type: boolean
+        description: Marketing consent at the lead and no unsubscribe before the decision.
+        constraints: [{type: not_null}]
+      - name: account_domain
+        data_type: varchar
+      - name: converted_60d
+        data_type: boolean
+        description: Subscription within conversion_window_days of the lead (history cohort only).
+      - name: converted_at
+        data_type: timestamptz
+      - name: plan
+        data_type: varchar
+      - name: mrr_brl
+        data_type: decimal(12, 2)
+
+  - name: fct_sessions
+    description: Human web sessions (bots removed), with the person when the cookie was resolved.
+    config:
+      contract: {enforced: true}
+    columns:
+      - name: session_key
+        data_type: varchar
+        constraints: [{type: not_null}]
+        data_tests: [unique]
+      - name: client_id
+        data_type: varchar
+      - name: person_id
+        data_type: varchar
+      - name: is_known_contact
+        data_type: boolean
+      - name: session_number
+        data_type: bigint
+      - name: session_started_at
+        data_type: timestamptz
+      - name: session_date
+        data_type: date
+      - name: channel
+        data_type: varchar
+      - name: channel_group
+        data_type: varchar
+      - name: landing_page
+        data_type: varchar
+      - name: page_views
+        data_type: bigint
+      - name: engagement_time_msec
+        data_type: bigint
+      - name: generated_lead
+        data_type: boolean
+      - name: device_category
+        data_type: varchar
+      - name: geo_city
+        data_type: varchar
+
+  - name: fct_email_events
+    description: ESP events, deduplicated, linked to the person through the normalised address.
+    config:
+      contract: {enforced: true}
+    columns:
+      - name: event_id
+        data_type: varchar
+        constraints: [{type: not_null}]
+        data_tests: [unique]
+      - name: person_id
+        data_type: varchar
+      - name: email_event
+        data_type: varchar
+      - name: event_time
+        data_type: timestamptz
+      - name: message_id
+        data_type: varchar
+      - name: campaign_id
+        data_type: varchar
+      - name: list_name
+        data_type: varchar
+      - name: clicked_url
+        data_type: varchar
+
+  - name: fct_ad_spend
+    description: Daily spend, impressions and clicks per platform and campaign.
+    config:
+      contract: {enforced: true}
+    columns:
+      - name: spend_date
+        data_type: date
+        constraints: [{type: not_null}]
+      - name: platform
+        data_type: varchar
+      - name: channel
+        data_type: varchar
+      - name: campaign_id
+        data_type: varchar
+      - name: campaign_name
+        data_type: varchar
+      - name: spend_brl
+        data_type: decimal(12, 2)
+      - name: impressions
+        data_type: bigint
+      - name: clicks
+        data_type: bigint
+
+  - name: rpt_channel_monthly
+    description: Monthly funnel by channel — spend, sessions, leads, cost per lead, conversions.
+    config:
+      contract: {enforced: true}
+    columns:
+      - name: month
+        data_type: date
+        constraints: [{type: not_null}]
+      - name: channel
+        data_type: varchar
+      - name: channel_group
+        data_type: varchar
+      - name: spend_brl
+        data_type: decimal(14, 2)
+      - name: ad_clicks
+        data_type: bigint
+      - name: sessions
+        data_type: bigint
+      - name: leads
+        data_type: bigint
+      - name: customers_60d
+        data_type: bigint
+      - name: cost_per_lead_brl
+        data_type: decimal(12, 2)
+      - name: conversion_rate_60d
+        data_type: double

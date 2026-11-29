@@ -1,5 +1,5 @@
 name: martech_os
-version: "0.0.1"
+version: "0.2.0"
 config-version: 2
 profile: martech_os
 
@@ -13,7 +13,40 @@ clean-targets: [target, dbt_packages]
 flags:
   send_anonymous_usage_stats: false
 
-# Layering (filled in Step 2):
-#   models/staging       one model per raw source — typed, renamed, deduplicated (views)
-#   models/intermediate  identity resolution (ephemeral / views)
-#   models/marts         dim_contacts, fct_* (tables, with contracts)
+# Layering — see warehouse/README.md:
+#   staging       one model per raw source: typed, renamed, deduplicated. No business logic.
+#   intermediate  sessions + bot filter, identity graph, primary lead.
+#   marts         the governed customer record: contracts enforced, one owner per field.
+models:
+  martech_os:
+    staging:
+      +materialized: view
+      +schema: staging
+    intermediate:
+      +materialized: table
+      +schema: intermediate
+    marts:
+      +materialized: table
+      +schema: marts
+
+seeds:
+  martech_os:
+    +schema: seeds
+
+vars:
+  # The business calendar (America/Sao_Paulo; no DST since 2019). Launch-cohort leads are scored and
+  # randomised; history leads are the training data. Must match the simulator's config.
+  business_timezone: America/Sao_Paulo
+  launch_starts_at: "2025-10-01 03:00:00+00"
+  decision_after_days: 7
+  conversion_window_days: 60
+  # GA4 rows can land in a later daily export (up to 72h on real GA4). The incremental staging model
+  # reprocesses this many days before its latest event_date on every run.
+  ga4_lookback_days: 3
+  # Simulates "what had arrived by then" (tests only): only exports up to this date are read.
+  ga4_export_until: "9999-12-31"
+  # Identity resolution. A role mailbox identifies a team, not a person; a free-mail domain
+  # identifies nobody's company.
+  role_mailboxes: [financeiro, finance, contato, contact, comercial, vendas, admin, info, rh]
+  free_email_domains: [mail.example, gmail.com, hotmail.com, outlook.com, yahoo.com, uol.com.br]
+  identity_max_iterations: 8

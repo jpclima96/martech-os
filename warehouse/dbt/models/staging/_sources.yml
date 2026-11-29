@@ -1,0 +1,45 @@
+version: 2
+
+sources:
+  - name: raw
+    description: >
+      Loaded by L1 (`mos collect`) exactly as received, after contract validation. Invalid records
+      are in raw.quarantine, never here. Full refresh on every collect.
+    schema: raw
+    loaded_at_field: _loaded_at
+    freshness:
+      warn_after: {count: 1, period: day}
+    tables:
+      - name: ga4_events
+        description: GA4 → BigQuery daily export rows; event_params kept nested.
+        columns:
+          - name: event_date
+            description: Property-timezone date (YYYYMMDD) of the event.
+            data_tests: [not_null]
+          - name: event_timestamp
+            description: Microseconds since epoch (UTC).
+            data_tests: [not_null]
+          - name: user_pseudo_id
+            description: GA4 client id (_ga cookie). Null when analytics consent was denied.
+          - name: _export_date
+            description: Date of the daily export the row arrived in (≥ event_date; later = late).
+            data_tests: [not_null]
+      - name: crm_events
+        description: CRM webhooks (lead_created, demo_booked, trial_started).
+        columns:
+          - name: event_id
+            data_tests: [not_null]
+      - name: email_events
+        description: ESP webhooks. May contain the same event_id twice (retried delivery).
+        columns:
+          - name: event_id
+            data_tests: [not_null]
+      - name: billing_events
+        description: Billing webhooks (subscription_started).
+        columns:
+          - name: event_id
+            data_tests: [unique, not_null]
+      - name: ads_daily_spend
+        description: Daily spend per platform and campaign (BRL).
+      - name: quarantine
+        description: Records that broke their contract, with a classified reason.

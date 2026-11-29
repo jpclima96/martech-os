@@ -1,0 +1,27 @@
+utm_field,lookup_value,canonical_value,is_canonical
+utm_medium,"cpc",cpc,true
+utm_medium,"paid social",paid_social,false
+utm_medium,"paid-search",cpc,false
+utm_medium,"paid-social",paid_social,false
+utm_medium,"paid_search",cpc,false
+utm_medium,"paid_social",paid_social,true
+utm_medium,"paidsocial",paid_social,false
+utm_medium,"ppc",cpc,false
+utm_medium,"sem",cpc,false
+utm_medium,"social_paid",paid_social,false
+utm_source,"adwords",google,false
+utm_source,"facebook",meta,false
+utm_source,"facebook.com",meta,false
+utm_source,"fb",meta,false
+utm_source,"google",google,true
+utm_source,"google ads",google,false
+utm_source,"google.com",google,false
+utm_source,"googleads",google,false
+utm_source,"ig",meta,false
+utm_source,"instagram",meta,false
+utm_source,"linkedin",linkedin,true
+utm_source,"linkedin ads",linkedin,false
+utm_source,"linkedin.com",linkedin,false
+utm_source,"lnkd",linkedin,false
+utm_source,"meta",meta,true
+utm_source,"meta ads",meta,false
