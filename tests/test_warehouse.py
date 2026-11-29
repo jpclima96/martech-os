@@ -5,8 +5,6 @@ inside `dbt build`, so a passing build is the first assertion. The rest compares
 the simulator's truth, through the same scorecard `mos scorecard` prints.
 """
 
-import shutil
-
 import pytest
 from conftest import data_env
 from typer.testing import CliRunner
@@ -78,14 +76,10 @@ def test_incremental_lookback_catches_late_rows_that_a_naive_increment_loses(wor
     """Load GA4 up to a cut-off export, then everything incrementally: with the lookback window the
     table equals a full refresh; without it, exactly the rows that arrived late across the cut-off
     are lost for good."""
-    from conftest import World
-
     from martech_os.warehouse import dbt_build
 
     copy = tmp_path / "world"
-    copy.mkdir()
-    shutil.copy(world.warehouse_path, copy / "warehouse.duckdb")
-    replica = World(copy)
+    replica = world.copy_warehouse(copy)
     # The cut-off with the most late rows crossing it, so the test can't pass vacuously.
     cutoff, crossing = replica.warehouse("""
         select d.export_date, count(r.*)
