@@ -13,6 +13,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import duckdb
+import numpy as np
+from scipy.stats import spearmanr
+from sklearn.metrics import roc_auc_score
 
 from martech_os import config
 
@@ -310,6 +313,55 @@ def _labels(data: _Data) -> list[Check]:
     ]
 
 
+def _scoring(data: _Data) -> list[Check]:
+    """L3 graded on the launch cohort — leads the model never saw, from a later period — against
+    their true outcome without nurture (Y0), and against the planted uplift."""
+    if not data.one(
+        "select count(*) from information_schema.tables "
+        "where table_schema = 'ml' and table_name = 'lead_scores'"
+    ):
+        return []
+    rows = data.rows("""
+        select s.score, s.decile, o.y0, o.p0, o.tau, f.is_eligible_for_nurture
+        from wh.ml.lead_scores as s
+        join truth.lead_outcomes as o on o.primary_lead_id = s.lead_id
+        join wh.marts.fct_leads as f on f.lead_id = s.lead_id
+        where s.cohort = 'launch'""")
+    if not rows:
+        return []
+    score, decile, y0, p0, tau, eligible = (np.array(c) for c in zip(*rows, strict=True))
+    y0 = y0.astype(int)
+    validation = data.one("""
+        select value from wh.ml.model_metrics
+        where model = 'logistic' and split = 'validation' and metric = 'roc_auc'""")
+    launch_auc = roc_auc_score(y0, score) if 0 < y0.sum() < len(y0) else float("nan")
+    ceiling = roc_auc_score(y0, p0) if 0 < y0.sum() < len(y0) else float("nan")
+    rho = spearmanr(score, p0).statistic
+    eligible = eligible.astype(bool)
+    by_decile = [
+        100 * tau[eligible & (decile == d)].mean() if (eligible & (decile == d)).any() else np.nan
+        for d in range(1, 11)
+    ]
+    peak = int(np.nanargmax(by_decile)) + 1
+    return [
+        Check(
+            "L3 score",
+            "out-of-time AUC on the launch cohort",
+            f"{launch_auc:.3f} vs {validation:.3f} in validation · ceiling {ceiling:.3f} "
+            f"(the true p0) · Spearman(score, p0) {rho:.2f}",
+            None,
+        ),
+        Check(
+            "L3 score",
+            "propensity ≠ uplift (true τ by decile)",
+            "top→bottom: "
+            + " ".join(f"{v:.1f}" for v in by_decile)
+            + f" p.p. · peaks in decile {peak}, not 1 → treat the persuadable middle (L5)",
+            None,
+        ),
+    ]
+
+
 def available() -> bool:
     """Both the warehouse and the simulator's truth file exist."""
     return config.warehouse_path().exists() and config.truth_path().exists()
@@ -320,7 +372,9 @@ def build(warehouse: Path | None = None, truth: Path | None = None) -> list[Chec
     truth = truth or config.truth_path()
     data = _Data(warehouse, truth)
     try:
-        return _collection(data) + _cleaning(data) + _identity(data) + _labels(data)
+        return (
+            _collection(data) + _cleaning(data) + _identity(data) + _labels(data) + _scoring(data)
+        )
     finally:
         data.close()
 
