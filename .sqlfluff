@@ -1,10 +1,15 @@
 [sqlfluff]
+# RF03: GA4 struct access (device.category) reads as a table qualifier — false positives.
+# ST06: columns are ordered by meaning (keys, attributes, flags), not by expression type.
+# AM04: `select *` from an upstream CTE is the dbt import-CTE convention.
+exclude_rules = RF03, ST06, AM04
 dialect = duckdb
 templater = jinja
 max_line_length = 100
 
 [sqlfluff:templater:jinja]
 apply_dbt_builtins = True
+load_macros_from_path = warehouse/dbt/macros
 
 [sqlfluff:indentation]
 tab_space_size = 4
@@ -14,3 +19,7 @@ capitalisation_policy = lower
 
 [sqlfluff:rules:capitalisation.functions]
 extended_capitalisation_policy = lower
+
+[sqlfluff:rules:references.keywords]
+# Business names that happen to be SQL keywords.
+ignore_words = month, role

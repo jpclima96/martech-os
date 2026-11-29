@@ -1,0 +1,87 @@
+version: 2
+
+models:
+  - name: int_ga4__sessions
+    description: One row per GA4 session (client id + ga_session_id), with the bot flag and channel.
+    columns:
+      - name: session_key
+        data_tests: [unique, not_null]
+      - name: is_bot
+        description: >
+          ≥ 5 page views, under 5 seconds per page and no engagement. Precision and recall are
+          measured against the planted bots by `mos scorecard`.
+      - name: channel
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [meta, google_ads, linkedin, organic_search, referral, direct, unknown]
+
+  - name: int_ga4__client_first_touch
+    columns:
+      - name: client_id
+        data_tests: [unique, not_null]
+
+  - name: int_identity__edges
+    description: Record ↔ person-level identifier edges of the identity graph.
+
+  - name: int_identity__components
+    description: Connected components of the identity graph (minimum-label propagation).
+    columns:
+      - name: node
+        data_tests: [unique, not_null]
+
+  - name: int_identity__person_map
+    description: Every record and identifier node → its person_id.
+    columns:
+      - name: node
+        data_tests: [unique, not_null]
+      - name: node_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [crm, email, cookie]
+      - name: person_id
+        data_tests: [not_null]
+
+  - name: int_leads__primary
+    columns:
+      - name: lead_id
+        data_tests: [unique, not_null]
+
+unit_tests:
+  - name: test_machine_speed_sessions_are_bots
+    description: >
+      A session that reads many pages at machine speed with no engagement is a bot; a human
+      reading a few pages is not, and a tagged landing gets its paid channel.
+    model: int_ga4__sessions
+    given:
+      - input: ref('stg_ga4__events')
+        format: sql
+        rows: |
+          select
+              'bot' as client_id, 1 as ga_session_id, 1 as ga_session_number,
+              'page_view' as event_name,
+              timestamptz '2025-03-01 10:00:00+00' + to_seconds(2 * i) as event_at,
+              0 as engagement_time_msec, 'https://www.caixaflow.example/blog' as page_location,
+              null as page_referrer, null as utm_source_raw, null as utm_medium_raw,
+              null as utm_campaign, 'desktop' as device_category, 'Ashburn' as geo_city
+          from range(10) as t(i)
+          union all
+          select
+              'human', 7, 1, 'page_view',
+              timestamptz '2025-03-01 10:00:00+00' + to_seconds(45 * i),
+              20000, 'https://www.caixaflow.example/precos', null,
+              case when i = 0 then 'fb' end, case when i = 0 then 'paid_social' end,
+              case when i = 0 then 'cf_meta_retargeting' end, 'mobile', 'Recife'
+          from range(3) as t(i)
+      - input: ref('stg_ads__daily_spend')
+        rows:
+          - {campaign_name: cf_meta_retargeting, channel: meta}
+      - input: ref('utm_vocabulary')
+        rows:
+          - {utm_field: utm_source, lookup_value: fb, canonical_value: meta, is_canonical: false}
+          - {utm_field: utm_medium, lookup_value: paid_social, canonical_value: paid_social, is_canonical: true}
+    expect:
+      rows:
+        - {session_key: bot-1, page_views: 10, is_bot: true, channel: direct}
+        - {session_key: human-7, page_views: 3, is_bot: false, channel: meta}

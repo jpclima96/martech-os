@@ -1,0 +1,99 @@
+version: 2
+
+models:
+  - name: stg_ga4__events
+    description: >
+      GA4 export rows, one per event, parameters pulled out of event_params. Incremental with a
+      lookback window (`ga4_lookback_days`) so rows that land in a later daily export are not lost.
+    columns:
+      - name: event_key
+        description: Surrogate key (GA4 rows have no event id).
+        data_tests: [unique, not_null]
+      - name: event_date
+        description: Property-timezone date of the event; the incremental partition key.
+        data_tests: [not_null]
+      - name: client_id
+        description: GA4 client id. Null for cookieless pings (analytics consent denied).
+      - name: is_late_arrival
+        description: The row arrived in a later daily export than its event_date.
+
+  - name: stg_crm__leads
+    description: >
+      One row per CRM lead record. Not deduplicated by person: a second form fill is a second lead.
+      UTMs are mapped to the controlled vocabulary; the raw value is kept next to it.
+    columns:
+      - name: lead_id
+        data_tests: [unique, not_null]
+      - name: email_normalized
+        description: Lower-cased, trimmed, +tag removed — the primary identity key.
+        data_tests: [not_null]
+      - name: utm_source_status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [canonical, mapped, unknown, missing]
+      - name: utm_medium_status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [canonical, mapped, unknown, missing]
+
+  - name: stg_crm__demos
+    columns:
+      - name: event_id
+        data_tests: [unique, not_null]
+
+  - name: stg_crm__trials
+    columns:
+      - name: event_id
+        data_tests: [unique, not_null]
+
+  - name: stg_email__events
+    description: ESP events with retried deliveries removed (first delivery of each event_id kept).
+    columns:
+      - name: event_id
+        data_tests: [unique, not_null]
+      - name: email_event
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [sent, opened, clicked, unsubscribed]
+
+  - name: stg_billing__subscriptions
+    columns:
+      - name: subscription_id
+        data_tests: [unique, not_null]
+
+  - name: stg_ads__daily_spend
+    columns:
+      - name: channel
+        data_tests: [not_null]
+
+unit_tests:
+  - name: test_lead_emails_and_utms_are_normalised
+    description: >
+      The same person's second form fill must produce the same identity key, and dirty UTMs map to
+      the vocabulary — while the raw value is kept and unknown values are flagged, not guessed.
+    model: stg_crm__leads
+    given:
+      - input: source('raw', 'crm_events')
+        rows:
+          - {event_id: e1, event: lead_created, received_at: "2025-01-01 10:00:00+00",
+             properties: '{"lead_id": "L1", "email": " Ana.Lima@Acme.example ", "utm_source": "Facebook", "utm_medium": "paid_social"}'}
+          - {event_id: e2, event: lead_created, received_at: "2025-01-02 10:00:00+00",
+             properties: '{"lead_id": "L2", "email": "ana.lima+caixaflow@acme.example", "utm_source": "facebok"}'}
+          - {event_id: e2, event: lead_created, received_at: "2025-01-02 10:00:05+00",
+             properties: '{"lead_id": "L2", "email": "ana.lima+caixaflow@acme.example", "utm_source": "facebok"}'}
+      - input: ref('utm_vocabulary')
+        rows:
+          - {utm_field: utm_source, lookup_value: facebook, canonical_value: meta, is_canonical: false}
+          - {utm_field: utm_source, lookup_value: meta, canonical_value: meta, is_canonical: true}
+          - {utm_field: utm_medium, lookup_value: paid_social, canonical_value: paid_social, is_canonical: true}
+    expect:
+      rows:
+        - {lead_id: L1, email_normalized: ana.lima@acme.example, utm_source_raw: Facebook,
+           utm_source: meta, utm_source_status: mapped, utm_medium: paid_social,
+           utm_medium_status: canonical}
+        - {lead_id: L2, email_normalized: ana.lima@acme.example, utm_source_raw: facebok,
+           utm_source: null, utm_source_status: unknown, utm_medium: null,
+           utm_medium_status: missing}
