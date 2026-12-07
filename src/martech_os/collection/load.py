@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import csv
 import gzip
+import json
 import multiprocessing
 import os
 import shutil
@@ -343,5 +344,25 @@ def load_landing(plan: TrackingPlan, validator: ContractValidator,
         con.register("utm_frame", utm)
         con.execute("create or replace table raw._utm_audit as select * from utm_frame")
         con.unregister("utm_frame")
+
+        # Which deliveries the landing zone holds: the decision-time export, and — once the world
+        # has responded — the later delivery with what happened after each decision.
+        manifests = pd.DataFrame(
+            [
+                {"manifest_file": path.name,
+                 "phase": manifest.get("phase", "decision"),
+                 "files": len(manifest.get("files", {})),
+                 "records": sum(int(f["rows"]) for f in manifest.get("files", {}).values())}
+                for path in sorted(landing.glob("_*manifest.json"))
+                for manifest in [json.loads(path.read_text(encoding="utf-8"))]
+            ],
+            columns=["manifest_file", "phase", "files", "records"],
+        )  # fmt: skip
+        con.register("manifest_frame", manifests)
+        con.execute(
+            "create or replace table raw._landing_manifests as "
+            "select *, current_timestamp as _loaded_at from manifest_frame"
+        )
+        con.unregister("manifest_frame")
     shutil.rmtree(tmp, ignore_errors=True)
     return report

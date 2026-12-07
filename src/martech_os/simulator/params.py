@@ -73,6 +73,13 @@ class SimConfig:
         return data
 
 
+def config_from_dict(data: dict[str, object]) -> SimConfig:
+    """Rebuild the config phase 1 stored with the truth (the response phase reuses it)."""
+    values = dict(data)
+    values["start"] = date.fromisoformat(str(values["start"]))
+    return SimConfig(**values)
+
+
 def make_config(scale: str | None = None, seed: int | None = None) -> SimConfig:
     """Build a config from explicit arguments, falling back to MOS_SCALE / MOS_SEED."""
     scale = scale or os.environ.get("MOS_SCALE") or DEFAULT_SCALE

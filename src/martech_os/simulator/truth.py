@@ -30,6 +30,7 @@ def write_truth(
     web: WebWorld,
     accounts: list[tuple[str, int]],
     ledger: Ledger,
+    potential_subscriptions: list[dict[str, object]] | None = None,
 ) -> dict[str, float]:
     primary = {person: lead_id for lead_id, person, is_primary in lead_ids if is_primary}
     consent = pd.array([{1: True, 0: False, -1: None}[int(v)] for v in leads.marketing_consent])
@@ -54,6 +55,7 @@ def write_truth(
             "y0": leads.y0,
             "y1": leads.y1,
             "conversion_day": leads.conversion_day,
+            "esp_email": [email.strip().lower() for email in leads.email],
         }
     )
     identity = pd.DataFrame(
@@ -94,6 +96,17 @@ def write_truth(
             "lead_outcomes": outcomes,
             "identity_map": identity,
             "persons": persons,
+            "launch_subscriptions": pd.DataFrame(
+                potential_subscriptions or [],
+                columns=[
+                    "person_id",
+                    "subscription_at",
+                    "billing_email",
+                    "company_domain",
+                    "plan",
+                    "mrr_brl",
+                ],
+            ),  # fmt: skip
             "trap_ledger": ledger_df,
             "summary": summary_df,
         }.items():

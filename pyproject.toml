@@ -37,7 +37,7 @@ mos = "martech_os.cli:app"
 where = ["src"]
 
 [tool.setuptools.package-data]
-"*" = ["*.md"]
+"*" = ["*.md", "*.yaml"]
 
 [tool.ruff]
 line-length = 100

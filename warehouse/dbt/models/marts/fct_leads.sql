@@ -1,9 +1,11 @@
 {#- One row per contact: the unit L3 scores, L4 randomises and L5 measures.
 
     decision_at is when the stack acts on the lead (lead + `decision_after_days`): features must be
-    computed from data before it. converted_60d is the label: a subscription started within
-    `conversion_window_days` of the lead. It is only known for the history cohort; launch-cohort
-    outcomes are revealed by the simulator's response phase (Step 4), so they stay null here. -#}
+    computed from data before it. converted_60d is the outcome: a subscription started within
+    `conversion_window_days` of the lead. For the history cohort it is always known. For the launch
+    cohort it is unknown (null) until the delivery with what happened after the decision — the
+    response phase — has been loaded: a launch lead without a subscription *before* that delivery
+    is not a non-buyer, just not observed yet. -#}
 with contacts as (
     select * from {{ ref('dim_contacts') }}
 ),
@@ -15,6 +17,11 @@ accounts as (
 primary_lead as (
     select * from {{ ref('int_leads__primary') }}
     where is_primary
+),
+
+deliveries as (
+    select coalesce(bool_or(phase = 'response'), false) as response_loaded
+    from {{ ref('stg_landing__deliveries') }}
 )
 
 select
@@ -47,7 +54,9 @@ select
     ) as is_eligible_for_nurture,
     accounts.account_domain,
     case
-        when contacts.first_lead_at >= cast('{{ var("launch_starts_at") }}' as timestamptz)
+        when
+            contacts.first_lead_at >= cast('{{ var("launch_starts_at") }}' as timestamptz)
+            and not deliveries.response_loaded
             then null
         else coalesce(
             accounts.subscription_started_at
@@ -60,6 +69,7 @@ select
     accounts.plan,
     accounts.mrr_brl
 from contacts
+cross join deliveries
 inner join primary_lead on contacts.primary_lead_id = primary_lead.lead_id
 left join accounts
     on

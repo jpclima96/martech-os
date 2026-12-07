@@ -24,22 +24,24 @@
     the form;
   - email: opens, clicks, a click through to pricing;
   - CRM: demo booked, trial started, repeat form fills.
-- **Training set**: the history cohort (Jan–Sep 2025, 44,757 leads, 7.1% converted). The launch
-  cohort (Oct–Dec) is scored only; its outcomes don't exist yet.
+- **Training set**: the history cohort (Jan–Sep 2025, 44,773 leads, 7.1% converted). The launch
+  cohort (Oct–Dec) is scored at its decision moment; its outcomes only arrive later, with the
+  response delivery, and include the nurture's effect, so they are never used for training as
+  they are (see Monitoring).
 
 ## Validation (temporal)
 
 The model is fit on Jan–Jun leads and judged on Jul–Sep leads, which it has never seen and which
 come from a later period. Then it is refit on the full history to score the launch cohort.
 
-Full scale, seed 42; validation is 14,926 leads with 1,023 conversions:
+Full scale, seed 42; validation is 14,912 leads with 1,026 conversions:
 
 | Model | ROC-AUC | PR-AUC | Brier | Log-loss | Top-decile lift |
 |---|---|---|---|---|---|
-| **Logistic (production)** | **0.735** | **0.178** | **0.0603** | **0.227** | **3.1×** |
-| Gradient boosting (challenger) | 0.727 | 0.158 | 0.0610 | 0.229 | 2.8× |
+| **Logistic (production)** | **0.736** | **0.180** | **0.0604** | **0.227** | **3.1×** |
+| Gradient boosting (challenger) | 0.729 | 0.164 | 0.0610 | 0.230 | 2.9× |
 | Rule: trial/demo form, or trial/demo in 7 days | 0.660 | 0.109 | 0.294 | 4.06 | 2.1× |
-| Predict the base rate | 0.500 | 0.069 | 0.0638 | — | 1.0× |
+| Predict the base rate | 0.500 | 0.069 | 0.0641 | — | 1.0× |
 
 The challenger does not win. The data has a handful of strong, mostly monotone signals, and the
 boosted trees add variance without adding signal. The logistic model is also the one whose scores
@@ -50,15 +52,17 @@ what L4's thresholds and L5's stratification rely on:
 
 | Decile | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Mean score | 21.8% | 12.7% | 9.1% | 7.0% | 5.6% | 4.6% | 3.9% | 3.3% | 2.7% | 2.0% |
-| Observed | 21.1% | 13.3% | 9.5% | 5.9% | 5.1% | 3.8% | 3.1% | 2.8% | 2.1% | 1.9% |
+| Mean score | 21.7% | 12.6% | 9.1% | 7.0% | 5.6% | 4.6% | 3.9% | 3.3% | 2.7% | 2.0% |
+| Observed | 21.3% | 13.4% | 9.2% | 6.2% | 5.0% | 3.6% | 3.3% | 2.7% | 2.2% | 1.8% |
 
 **Gains.** The top 10% of leads hold 31% of conversions, the top 30% hold 64%, and the top 50%
 hold 80%.
 
 **Out of time, on the launch cohort**, graded against the planted truth by `mos scorecard`:
-- AUC 0.726 against the leads' true outcome without nurture (validation: 0.735), so there is no
-  train/serve skew;
+- AUC 0.716 against the leads' true outcome without nurture (validation: 0.736). It drifts from
+  0.729 in October to 0.702 in December, but so does the ceiling (0.847 → 0.833). That is
+  sampling noise of about ±0.016 per month, not train/serve skew: pre-decision features and the
+  mean score match between cohorts, and a test checks that;
 - the ceiling, the AUC of the true `p0`, is 0.839;
 - Spearman(score, true `p0`) is 0.59.
 
@@ -78,7 +82,7 @@ form", "viewed pricing 5×" or "came from paid search".
 
 1. **Propensity is not uplift.** The score ranks who would buy *without* help. In this world the
    AI nurture helps the persuadable middle most. The true uplift by score decile, from the top
-   decile down, is 2.5 · 3.1 · 3.2 · 3.2 · 3.1 · 2.9 · 2.7 · 2.5 · 2.4 · 2.2 p.p. **Targeting the
+   decile down, is 2.5 · 3.1 · 3.2 · 3.2 · 3.1 · 2.9 · 2.8 · 2.6 · 2.3 · 2.1 p.p. **Targeting the
    top decile is not the best use of nurture.** L5 measures this with a randomised holdout.
 2. **Consent shapes the data.** Leads without analytics consent have no web features (18% of GA4
    rows are cookieless). Their scores lean on profile and CRM signals.
