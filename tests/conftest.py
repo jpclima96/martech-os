@@ -16,12 +16,18 @@ TINY_SEED = 7
 @contextmanager
 def data_env(data_dir: Path, scale: str = "tiny") -> Iterator[None]:
     """Point every path in martech_os.config at `data_dir` for the duration of the block."""
-    keys = ("MOS_DATA_DIR", "MOS_SCALE", "MOS_DUCKDB_PATH", "MOS_TRUTH_PATH")
+    keys = (
+        "MOS_DATA_DIR",
+        "MOS_SCALE",
+        "MOS_DUCKDB_PATH",
+        "MOS_TRUTH_PATH",
+        "MOS_DESTINATIONS_PATH",
+    )
     previous = {key: os.environ.get(key) for key in keys}
     os.environ["MOS_DATA_DIR"] = str(data_dir)
     os.environ["MOS_SCALE"] = scale
-    os.environ.pop("MOS_DUCKDB_PATH", None)
-    os.environ.pop("MOS_TRUTH_PATH", None)
+    for key in ("MOS_DUCKDB_PATH", "MOS_TRUTH_PATH", "MOS_DESTINATIONS_PATH"):
+        os.environ.pop(key, None)
     try:
         yield
     finally:

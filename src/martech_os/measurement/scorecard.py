@@ -14,7 +14,7 @@ from pathlib import Path
 
 import duckdb
 import numpy as np
-from scipy.stats import spearmanr
+from scipy.stats import chisquare, spearmanr, ttest_ind
 from sklearn.metrics import roc_auc_score
 
 from martech_os import config
@@ -26,6 +26,10 @@ class Check:
     name: str
     result: str
     passed: bool | None  # None = informational (a documented limit, not a pass/fail)
+
+    def __post_init__(self) -> None:
+        if self.passed is not None:  # numpy booleans → plain bool
+            object.__setattr__(self, "passed", bool(self.passed))
 
 
 def _pct(numerator: float, denominator: float) -> str:
@@ -362,6 +366,101 @@ def _scoring(data: _Data) -> list[Check]:
     ]
 
 
+def _activation(data: _Data) -> list[Check]:
+    """L4 graded against the truth: the consent gate, the randomisation, and the target L5 must hit.
+
+    Reads the destination ESP too — the nurture list is what the world reacted to."""
+    has_assignments = data.one(
+        "select count(*) from information_schema.tables "
+        "where table_schema = 'activation' and table_name = 'assignments'"
+    ) and data.one("select count(*) from wh.activation.assignments")
+    destinations = config.destinations_path()
+    if not has_assignments or not destinations.exists():
+        return []
+    from martech_os.activation.assign import Experiment
+
+    data.con.execute(f"attach '{destinations}' as dest (read_only)")
+    try:
+        # Through any lead record of the person: a contact whose first form was quarantined is
+        # known to the stack by a later one.
+        listed_without_consent, listed = data.rows("""
+            select
+                count(*) filter (where o.marketing_consent is distinct from true),
+                count(*)
+            from dest.esp.list_members as m
+            join truth.identity_map as i
+                on i.record_type = 'crm_lead_id' and i.record_id = m.lead_id
+            join truth.lead_outcomes as o on o.person_id = i.person_id""")[0]
+    finally:
+        data.con.execute("detach dest")
+
+    share = Experiment.from_rules().holdout_share
+    treated, holdout = (
+        int(n)
+        for n in data.rows("""
+        select count(*) filter (where arm = 'treatment'), count(*) filter (where arm = 'holdout')
+        from wh.activation.assignments""")[0]
+    )
+    total = treated + holdout
+    srm_p = chisquare([treated, holdout], [total * (1 - share), total * share]).pvalue
+    worst = data.one(f"""
+        select max(abs(holdout_share - {share})) from (
+            select avg((arm = 'holdout')::int) as holdout_share
+            from wh.activation.assignments where arm != 'not_eligible' group by stratum)""")
+    arms = data.rows("""
+        select a.arm, o.p0, o.y0::int, o.y1::int, o.tau
+        from wh.activation.assignments as a
+        join truth.lead_outcomes as o on o.primary_lead_id = a.lead_id
+        where a.arm in ('treatment', 'holdout')""")
+    arm = np.array([r[0] for r in arms])
+    p0, y0, y1, tau = (np.array([r[i] for r in arms], dtype=float) for i in (1, 2, 3, 4))
+    pooled = np.sqrt((p0[arm == "treatment"].var() + p0[arm == "holdout"].var()) / 2)
+    smd = (p0[arm == "treatment"].mean() - p0[arm == "holdout"].mean()) / pooled
+    # Randomisation makes any imbalance chance: judge it against the sampling noise of its size.
+    balance_p = ttest_ind(p0[arm == "treatment"], p0[arm == "holdout"], equal_var=False).pvalue
+    protected = data.rows(
+        "select count(*), count(*) filter (where protected_before = protected_after) "
+        "from wh.activation.sync_batches"
+    )[0]
+    return [
+        Check(
+            "L4 activate",
+            "consent gate",
+            f"{int(listed_without_consent)} of {int(listed):,} leads on the nurture list lack "
+            "true marketing consent",
+            listed_without_consent == 0,
+        ),
+        Check(
+            "L4 activate",
+            "randomisation (SRM)",
+            f"{treated:,} treatment / {holdout:,} holdout ({holdout / total:.1%} vs {share:.0%} "
+            f"planned) · χ² p = {srm_p:.2f} · worst stratum off by {worst:.1%}",
+            srm_p > 0.001,
+        ),
+        Check(
+            "L4 activate",
+            "balance on the true baseline (p0)",
+            f"standardised difference {smd:+.3f} between arms · Welch p = {balance_p:.2f} "
+            "(chance-level, as randomisation implies)",
+            balance_p > 0.001,
+        ),
+        Check(
+            "L4 activate",
+            "write-back rules",
+            f"{int(protected[1])}/{int(protected[0])} sync batches left every sales-owned CRM "
+            "field unchanged",
+            protected[0] == protected[1],
+        ),
+        Check(
+            "L4 activate",
+            "true effect to recover (L5)",
+            f"SATE {100 * (y1 - y0).mean():+.2f} p.p. on the {total:,} randomised leads "
+            f"(expected {100 * tau.mean():+.2f} p.p.) — L5's estimate must cover it",
+            None,
+        ),
+    ]
+
+
 def available() -> bool:
     """Both the warehouse and the simulator's truth file exist."""
     return config.warehouse_path().exists() and config.truth_path().exists()
@@ -373,7 +472,12 @@ def build(warehouse: Path | None = None, truth: Path | None = None) -> list[Chec
     data = _Data(warehouse, truth)
     try:
         return (
-            _collection(data) + _cleaning(data) + _identity(data) + _labels(data) + _scoring(data)
+            _collection(data)
+            + _cleaning(data)
+            + _identity(data)
+            + _labels(data)
+            + _scoring(data)
+            + _activation(data)
         )
     finally:
         data.close()
