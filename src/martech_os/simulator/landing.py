@@ -85,8 +85,12 @@ def render_event(event: Event, schema_ref: str) -> dict:
 
 
 class Landing:
-    def __init__(self, root: Path, cfg: SimConfig) -> None:
-        self.root, self.cfg = root, cfg
+    """Writes source exports under `root`. A `tag` names a later delivery (the response phase):
+    `crm/<tag>_YYYY-MM.jsonl.gz`, `ga4/events_YYYYMMDD_<tag>.jsonl.gz`, `_<tag>_manifest.json` —
+    next to, never over, the files phase 1 wrote."""
+
+    def __init__(self, root: Path, cfg: SimConfig, tag: str | None = None) -> None:
+        self.root, self.cfg, self.tag = root, cfg, tag
         self.files: dict[str, dict[str, object]] = {}
         self.offset = cfg.utc_offset_hours * 3600.0
         self._dates: dict[int, str] = {}
@@ -136,7 +140,8 @@ class Landing:
             while end < len(keyed) and keyed[end][0] == export_day:
                 end += 1
             stamp = datetime.fromtimestamp(export_day * DAY, UTC).strftime("%Y%m%d")
-            self._write_gz(f"ga4/events_{stamp}.jsonl.gz", lines_for(keyed[start:end]))
+            suffix = f"_{self.tag}" if self.tag else ""
+            self._write_gz(f"ga4/events_{stamp}{suffix}.jsonl.gz", lines_for(keyed[start:end]))
             start = end
 
     def events(self, source: str, events: list[Event], plan: TrapPlan, schema_refs: dict) -> None:
@@ -161,7 +166,8 @@ class Landing:
                     yield line  # at-least-once delivery: the same webhook, twice
 
         for month, indices in sorted(by_month.items()):
-            self._write_gz(f"{source}/received_{month}.jsonl.gz", lines_for(indices))
+            prefix = self.tag or "received"
+            self._write_gz(f"{source}/{prefix}_{month}.jsonl.gz", lines_for(indices))
 
     def ads(self, rows: list[dict], plan: TrapPlan) -> None:
         """Daily campaign exports, one CSV per platform and month."""
@@ -183,6 +189,6 @@ class Landing:
 
     def write_manifest(self, extra: dict[str, object]) -> Path:
         manifest = {**extra, "files": dict(sorted(self.files.items()))}
-        path = self.root / "_manifest.json"
+        path = self.root / (f"_{self.tag}_manifest.json" if self.tag else "_manifest.json")
         path.write_bytes(orjson.dumps(manifest, option=orjson.OPT_INDENT_2) + b"\n")
         return path
