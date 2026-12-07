@@ -13,6 +13,17 @@ clean-targets: [target, dbt_packages]
 flags:
   send_anonymous_usage_stats: false
 
+# L4 owns activation.assignments; declare its shape up front so the first build (before L4 ran)
+# finds an empty table instead of a missing one.
+on-run-start:
+  - "create schema if not exists activation"
+  - >
+    create table if not exists activation.assignments (
+      lead_id varchar, person_id varchar, experiment varchar, arm varchar, stratum varchar,
+      score double, decile bigint, model_version varchar, assigned_at timestamptz,
+      assignment_key varchar
+    )
+
 # Layering — see warehouse/README.md:
 #   staging       one model per raw source: typed, renamed, deduplicated. No business logic.
 #   intermediate  sessions + bot filter, identity graph, primary lead.

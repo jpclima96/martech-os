@@ -43,3 +43,29 @@ sources:
         description: Daily spend per platform and campaign (BRL).
       - name: quarantine
         description: Records that broke their contract, with a classified reason.
+      - name: _landing_manifests
+        description: >
+          The deliveries loaded: `decision` (phase 1, everything up to each decision moment) and,
+          after the stack acted, `response` (what happened next).
+        columns:
+          - name: phase
+            data_tests:
+              - accepted_values:
+                  arguments:
+                    values: [decision, response]
+
+  - name: activation
+    description: >
+      Written by L4 (`mos activate`): the randomised assignment of each launch lead. Created
+      empty by the project's on-run-start hook, so the first build (before L4 ever ran) works.
+    schema: activation
+    tables:
+      - name: assignments
+        columns:
+          - name: lead_id
+            data_tests: [unique, not_null]
+          - name: arm
+            data_tests:
+              - accepted_values:
+                  arguments:
+                    values: [treatment, holdout, not_eligible]

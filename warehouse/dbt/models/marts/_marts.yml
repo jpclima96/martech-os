@@ -393,4 +393,61 @@ models:
         description: Extra lead forms submitted before the decision.
       - name: label_converted_60d
         data_type: boolean
-        description: Training label (history cohort); null for the launch cohort.
+        description: >
+          Outcome label. Training uses the history cohort only; for the launch cohort it is null
+          until the response delivery is loaded.
+
+  - name: fct_experiment
+    description: >
+      The launch experiment — one row per launch lead with its arm (treatment / holdout /
+      not_eligible), randomisation stratum, decision-time score, pre-decision covariates and the
+      outcome (null until the response delivery is loaded). The input of L5.
+    config:
+      contract: {enforced: true}
+    columns:
+      - name: person_id
+        data_type: varchar
+        constraints: [{type: not_null}]
+        data_tests: [unique]
+      - name: lead_id
+        data_type: varchar
+      - name: experiment
+        data_type: varchar
+      - name: arm
+        data_type: varchar
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [treatment, holdout, not_eligible, not_assigned]
+      - name: stratum
+        data_type: varchar
+      - name: score
+        data_type: double
+      - name: score_decile
+        data_type: integer
+      - name: assigned_at
+        data_type: timestamptz
+      - name: decision_at
+        data_type: timestamptz
+      - name: is_eligible_for_nurture
+        data_type: boolean
+      - name: form_id
+        data_type: varchar
+      - name: acquisition_channel_group
+        data_type: varchar
+      - name: pre_sessions
+        data_type: bigint
+      - name: pre_pricing_page_views
+        data_type: bigint
+      - name: pre_emails_opened
+        data_type: bigint
+      - name: pre_started_trial
+        data_type: boolean
+      - name: pre_booked_demo
+        data_type: boolean
+      - name: converted_60d
+        data_type: boolean
+      - name: converted_at
+        data_type: timestamptz
+      - name: mrr_brl
+        data_type: decimal(12, 2)
