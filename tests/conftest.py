@@ -81,3 +81,31 @@ def world(tmp_path_factory: pytest.TempPathFactory) -> Iterator[World]:
         transformed = transform()
         assert transformed.status == "ok", transformed.detail
         yield World(root, transformed.detail)
+
+
+@pytest.fixture(scope="session")
+def loop(tmp_path_factory: pytest.TempPathFactory) -> dict:
+    """One tiny world driven through the whole loop: simulate → collect → transform → score →
+    activate → the world responds → collect → transform. Shared by the L4 and L5 tests."""
+    from martech_os.activation import run as activate
+    from martech_os.collection import run as collect
+    from martech_os.scoring import run as score
+    from martech_os.simulator import run as simulate
+    from martech_os.simulator.respond import run as respond
+    from martech_os.warehouse import run as transform
+
+    root = tmp_path_factory.mktemp("loop")
+    state = {}
+    with data_env(root):
+        for step in (simulate, collect, transform, score, activate):
+            result = step()
+            assert result.status == "ok", result.detail
+        world = World(root)
+        state["labels_before"] = world.warehouse(
+            "select count(converted_60d) from marts.fct_experiment"
+        )[0][0]
+        for step in (respond, collect, transform):
+            result = step()
+            assert result.status == "ok", result.detail
+    state["world"] = world
+    return state

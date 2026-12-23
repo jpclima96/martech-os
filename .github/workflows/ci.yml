@@ -39,5 +39,10 @@ jobs:
         env:
           MOS_SCALE: small
 
+      # Every pass/fail check against the simulator's truth must pass — L5's included: the 95% CI
+      # of the small run has to cover the true effect.
+      - name: Grade the run against the planted truth
+        run: make scorecard
+
       - name: Build the warehouse with dbt
         run: make dbt
