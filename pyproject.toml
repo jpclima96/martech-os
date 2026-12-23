@@ -27,7 +27,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8.0", "ruff>=0.6", "sqlfluff>=3.0"]
+dev = ["pytest>=8.0", "ruff>=0.6", "sqlfluff>=3.0", "matplotlib>=3.8"]
+report = ["matplotlib>=3.8"]  # charts in the L5 report; the pipeline skips them without it
 app = ["streamlit>=1.38"]
 
 [project.scripts]
