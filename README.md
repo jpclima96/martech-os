@@ -10,9 +10,8 @@ built in.**
 
 🇧🇷 [Leia em português](README.pt-BR.md)
 
-> 🚧 **Built in public, one layer per pull request.** Steps 0–4 are done: the foundation, the
-> simulated business, collection, the customer record, the lead score and activation, with the loop
-> closed. Measurement (L5) is next — see the [roadmap](docs/roadmap.md).
+> 🚧 **Built in public, one layer per pull request.** All five layers work end to end (Steps 0–5).
+> The dashboard is next — see the [roadmap](docs/roadmap.md).
 
 ## Why this project
 
@@ -30,6 +29,13 @@ of its AI:
 
 Because the data is synthetic with a **planted causal effect**, the answer is checkable: the
 measurement layer must recover the true effect within its confidence interval.
+
+> **The answer:** yes. The nurture raised 60-day conversion by **+2.39 p.p.** (95% CI +1.38 to
+> +3.39), about 300 extra customers a quarter, and the interval covers the true +2.81 p.p. A team
+> without a holdout would have reported **+9.57 p.p.** for its top-score leads: four times too much.
+> → [decision memo](docs/results.md)
+
+![The naive report vs the incremental effect, with the true effect marked](docs/img/effect_naive_vs_incremental.png)
 
 ## The five layers
 
@@ -51,16 +57,16 @@ flowchart LR
 | **L2** Customer record | dbt layering, incremental GA4 with a lookback window, identity graph, enforced model contracts, unit tests, system-of-record matrix | ✅ Step 2 |
 | **L3** Models | Lead propensity on point-in-time dbt features (time-travel leakage test), temporal validation, calibration, challenger, reason codes, model card | ✅ Step 3 |
 | **L4** Activation | Stratified, auditable randomisation; reverse ETL to a CRM and ESP under write-back rules (dedicated fields, logged/idempotent/reversible batches, consent gate); the world reacts to what reached the ESP | ✅ Step 4 |
-| **L5** Measurement ⭐ | Pre-registration, power, naive vs. incremental, CUPED, CATE, truth recovery | ⏳ Step 5 |
+| **L5** Measurement ⭐ | Pre-registered analysis: SRM and balance, stratified estimate, Lin/HC2 adjustment, effect by decile behind a heterogeneity gate, naive vs. incremental, targeting policy and retraining set, decision memo, truth recovery | ✅ Step 5 |
 
 Every pitfall the article lists — models before clean data, scores nobody uses, overwriting the CRM,
 measuring without a holdout — is demonstrated and guarded against.
 [How each one is handled →](docs/architecture.md#the-articles-pitfalls-and-where-they-are-handled)
 
-## What's in it so far
+## What it does
 
-`make demo` at full scale (≈ 3 min on a laptop) closes the loop and ends with a **scorecard against
-the planted truth**:
+`make demo` at full scale (≈ 2–3 min on a laptop) closes the loop, measures it, and ends with a
+**scorecard against the planted truth**:
 
 ```text
 ✓ L0 simulate   60,000 leads (15,000 in the launch cohort) · 1,527,708 records in 481 files · 9,432 malformed planted
@@ -71,7 +77,7 @@ the planted truth**:
   ↳ the loop closes: the world responds to what L4 did
   ✓ L0 respond  8,770 launch leads found on the ESP's ai_nurture list · 43,300 nurture emails · 1,243 subscriptions
   ✓ L1 collect · ✓ L2 transform   outcomes of the launch cohort loaded
-· L5 measure    pending (Step 5)
+✓ L5 measure    SRM ok (p = 0.99) · effect +2.39 p.p. [+1.38, +3.39] (stratified) · naive +2.73 p.p. · gradient by decile: no (Q p = 0.27) → nurture everyone eligible
 
 Scorecard — the stack vs the planted truth (evaluation only)
   ✓ quarantine = trap ledger          15/15 malformation classes caught exactly
@@ -89,6 +95,10 @@ Scorecard — the stack vs the planted truth (evaluation only)
   ✓ balance on the true baseline      d = −0.009 between arms
   ✓ write-back rules                  every sync batch left the sales-owned CRM fields unchanged
   · true effect to recover (L5)       SATE +2.81 p.p. on the 12,532 randomised leads
+  ✓ 95% CI covers the true effect     +2.39 p.p. [+1.38, +3.39] vs SATE +2.81 p.p. (error −0.8 SE)
+  · variance reduction                SE 1.9% smaller than a plain difference: the score already carries the covariates
+  · effect by decile vs true uplift   10/10 decile CIs cover the true uplift (flat: 2.1–3.2 p.p.)
+  ✓ recommended policy vs top of score  true incremental conversions: everyone 349 · top 1–3 113 · selected 244
 ```
 
 - **A business with a known answer.** *CaixaFlow* (fictional B2B SaaS for SMBs) generates a year of
@@ -116,6 +126,13 @@ Scorecard — the stack vs the planted truth (evaluation only)
   sits behind a consent gate. The world then reacts to what reached the ESP, not to what the stack
   intended, and the outcomes come back through L1 and L2. → [activation](docs/activation.md) ·
   [experiment design](docs/experiment-design.md)
+- **Measurement that would survive a review.** L5 runs the pre-registered plan in its order. A
+  sample-ratio mismatch stops it. The primary estimate is stratified like the design, and the
+  regression adjustment is reported next to it, not instead. Decile effects are tested for a
+  gradient before anyone targets on them, which stops a winner's-curse selection that promised 287
+  conversions and would have delivered 244. The memo recommends; a human changes the rules.
+  → [results](docs/results.md) ·
+  [ADR 0010](docs/adr/0010-stratified-primary-lin-adjustment-heterogeneity-gate.md)
 
 ## Quickstart
 
@@ -131,7 +148,8 @@ make test    # run the test suite
 $ mos status          # what each layer does and which step delivers it
 $ mos demo            # simulate → collect → transform → score → activate → measure
 $ make dbt            # build the warehouse (dbt on DuckDB) on its own
-$ mos scorecard       # grade L1–L4 against the simulator's planted truth
+$ mos measure         # L5 only: the pre-registered analysis → data/reports/
+$ mos scorecard       # grade L1–L5 against the simulator's planted truth
 $ mos activate --dry-run           # what a sync would change, without writing
 $ mos activate --rollback B0001-crm   # undo a sync batch
 $ make docs           # dbt docs site: lineage, contracts, owners
@@ -163,10 +181,13 @@ tests/            test suite (also run in CI)
   [deterministic identity graph](docs/adr/0006-deterministic-identity-graph.md) ·
   [incremental GA4 with lookback](docs/adr/0007-incremental-ga4-with-lookback.md) ·
   [calibrated logistic on point-in-time features](docs/adr/0008-calibrated-logistic-point-in-time-features.md) ·
-  [the world reacts to the destination](docs/adr/0009-world-reacts-to-the-destination.md)
+  [the world reacts to the destination](docs/adr/0009-world-reacts-to-the-destination.md) ·
+  [stratified estimate, Lin adjustment, heterogeneity gate](docs/adr/0010-stratified-primary-lin-adjustment-heterogeneity-gate.md)
 - [Model card](docs/model-card.md) — the lead score: data, validation, calibration, limits, monitoring
 - [Activation](docs/activation.md) · [experiment design (pre-registration)](docs/experiment-design.md)
   — randomisation, write-back rules, rollback, consent gate
+- [Results (decision memo)](docs/results.md) — the effect, the naive numbers, who it helps, what to
+  target next quarter, limits
 - [Roadmap](docs/roadmap.md)
 
 ## Credits
