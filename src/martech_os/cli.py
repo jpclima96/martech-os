@@ -65,9 +65,23 @@ def score() -> None:
 
 
 @app.command()
-def activate() -> None:
-    """L4 — sync scores into the CRM and email tool under write-back rules."""
-    _run("activate")
+def activate(
+    dry_run: bool = typer.Option(False, "--dry-run", help="Show what would change; write nothing."),
+    rollback: str = typer.Option(None, "--rollback", help="Undo a sync batch, e.g. B0001-crm."),
+) -> None:
+    """L4 — randomise eligible launch leads, then sync them into the CRM and ESP under rules."""
+    _run("activate", dry_run=dry_run or None, rollback_batch=rollback)
+
+
+@app.command()
+def respond() -> None:
+    """L0 phase 2 — the world reacts to what reached the ESP's nurture list (outcomes revealed)."""
+    from martech_os.simulator.respond import run as respond_run
+
+    result = respond_run()
+    typer.echo(f"  {_ICON[result.status]} {'L0 respond':<13} {result.status:<8} {result.detail}")
+    if result.failed:
+        raise typer.Exit(code=1)
 
 
 @app.command()
@@ -140,16 +154,24 @@ def demo() -> None:
     """Run the whole pipeline, layer by layer, stopping at the first failure."""
     typer.echo("Martech OS — running the full pipeline\n")
     results = run_all()
-    for layer, result in results:
+    for layer, result, followups in results:
         _print(layer, result)
-    counts = {s: sum(r.status == s for _, r in results) for s in ("ok", "pending", "failed")}
+        if followups:
+            typer.echo("    ↳ the loop closes: the world responds to what L4 did")
+        for step, outcome in followups:
+            typer.echo(
+                f"    {_ICON[outcome.status]} {step.label:<13} {outcome.status:<8} {outcome.detail}"
+            )
+    statuses = [r.status for _, r, _ in results]
+    followup_failed = any(o.failed for _, _, f in results for _, o in f)
+    counts = {s: statuses.count(s) for s in ("ok", "pending", "failed")}
     typer.echo(
         f"\n{counts['ok']} ok · {counts['pending']} pending · {counts['failed']} failed"
         f" ({len(LAYERS)} layers)"
     )
-    if counts["failed"]:
+    if counts["failed"] or followup_failed:
         raise typer.Exit(code=1)
-    if all(result.status == "ok" for _, result in results[:3]):
+    if all(status == "ok" for status in statuses[:3]):
         typer.echo("\nScorecard — the stack vs the planted truth (evaluation only)\n")
         _scorecard()
 

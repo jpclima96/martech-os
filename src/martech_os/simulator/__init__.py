@@ -3,6 +3,10 @@
 `run()` generates phase 1 of the closed loop: the full history period and the launch cohort up to
 its decision moment. It writes source exports to the landing zone and the ground truth to its own
 file. It never touches the warehouse.
+
+The world is generated once. What a launch lead does after its decision moment is not dropped but
+*deferred* — kept beside the truth, unpublished — and released by the response phase
+(`simulator.respond`) together with the outcome of the arm the stack actually gave the lead.
 """
 
 from __future__ import annotations
@@ -21,6 +25,7 @@ from martech_os.simulator.fake import IdentityFactory
 from martech_os.simulator.landing import Landing
 from martech_os.simulator.params import SimConfig, make_config
 from martech_os.simulator.sources import (
+    DAY,
     EventFactory,
     Tagger,
     WebGenerator,
@@ -28,12 +33,30 @@ from martech_os.simulator.sources import (
     billing_events,
     crm_events,
     email_events,
+    launch_subscriptions,
 )
-from martech_os.simulator.traps import Ledger, plan_traps
+from martech_os.simulator.traps import Ledger, TrapPlan, plan_traps
 from martech_os.simulator.truth import write_truth
 from martech_os.simulator.world import build_leads
 
 STREAMS = ("world", "identity", "web", "tags", "ids", "crm", "email", "billing", "ads", "traps")
+DEFERRED_TAG = "response"
+
+
+def deferred_dir():
+    """Launch-cohort events after the decision moment: made in phase 1, published in phase 2."""
+    return config.truth_path().parent / "truth_deferred"
+
+
+def _split(items: list, leads, cfg: SimConfig) -> tuple[list, list]:
+    """(published now, deferred) — deferred = a launch lead's activity after its decision moment."""
+    decision = np.where(leads.launch, leads.created + cfg.decision_day * DAY, np.inf)
+    now, later = [], []
+    for item in items:
+        person = item.person
+        late = 0 <= person < leads.n and item.ts > decision[person]
+        (later if late else now).append(item)
+    return now, later
 
 
 def _world_ledger(ledger: Ledger, leads, web, accounts) -> None:
@@ -104,10 +127,14 @@ def generate(cfg: SimConfig) -> dict[str, object]:
     crm, lead_ids = crm_events(cfg, rngs["crm"], leads, web.world, factory)
     email = email_events(cfg, rngs["email"], leads, factory)
     billing, accounts = billing_events(cfg, rngs["billing"], leads, factory)
+    potential_subscriptions = launch_subscriptions(rngs["billing"], leads)
     ads = ads_rows(cfg, rngs["ads"], web.world)
 
+    hits, deferred_hits = _split(web.world.hits, leads, cfg)
+    crm, deferred_crm = _split(crm, leads, cfg)
+    email, deferred_email = _split(email, leads, cfg)
+
     ledger = Ledger()
-    hits = web.world.hits
     traps_rng = rngs["traps"]
     ga4_plan = plan_traps(cfg, traps_rng, "ga4", [h.name for h in hits],
                           np.array([h.tag is None for h in hits]), ledger,
@@ -154,11 +181,24 @@ def generate(cfg: SimConfig) -> dict[str, object]:
         refs = {name: spec.schema_ref for name, spec in plan.for_source(source).items()}
         landing.events(source, events, plans[source], refs)
     landing.ads(ads, ads_plan)
-    landing.write_manifest({"seed": cfg.seed, "scale": cfg.scale, "config": cfg.to_dict()})
+    landing.write_manifest(
+        {"phase": "decision", "seed": cfg.seed, "scale": cfg.scale, "config": cfg.to_dict()}
+    )
+
+    # Deferred activity: rendered now, exactly as phase 2 will publish it (clean deliveries).
+    shutil.rmtree(deferred_dir(), ignore_errors=True)
+    later = Landing(deferred_dir(), cfg, tag=DEFERRED_TAG)
+    later.ga4(deferred_hits, TrapPlan())
+    for source, events in (("crm", deferred_crm), ("email", deferred_email)):
+        refs = {name: spec.schema_ref for name, spec in plan.for_source(source).items()}
+        later.events(source, events, TrapPlan(), refs)
+    later.write_manifest({"phase": "deferred", "seed": cfg.seed})
 
     truth_path = config.truth_path()
     truth_path.parent.mkdir(parents=True, exist_ok=True)
-    summary = write_truth(truth_path, cfg, leads, lead_ids, web.world, accounts, ledger)
+    summary = write_truth(
+        truth_path, cfg, leads, lead_ids, web.world, accounts, ledger, potential_subscriptions
+    )
     written = sum(
         int(meta["rows"]) for meta in landing.files.values()
     )  # incl. duplicate deliveries

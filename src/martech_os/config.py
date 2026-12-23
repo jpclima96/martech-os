@@ -49,6 +49,12 @@ def landing_dir() -> Path:
     return data_dir() / "landing"
 
 
+def destinations_path() -> Path:
+    """The simulated CRM and email tool (ESP) that L4 writes to — systems outside the warehouse."""
+    override = os.environ.get("MOS_DESTINATIONS_PATH")
+    return Path(override) if override else data_dir() / "destinations.duckdb"
+
+
 def truth_path() -> Path:
     """Ground truth of the simulated world (planted effects, identity map, trap ledger).
 

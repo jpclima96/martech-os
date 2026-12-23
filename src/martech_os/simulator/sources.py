@@ -1,8 +1,9 @@
 """Turn the population into what each source system would actually record.
 
 Records are kept compact (slotted objects) and rendered to JSON only when written, so the `full`
-scale (~1M GA4 rows) fits comfortably in memory. Phase 1 never emits anything a launch lead does
-after its decision moment (lead created + decision_day): that belongs to the response phase.
+scale (~1M GA4 rows) fits comfortably in memory. Every lead's behaviour is generated over the whole
+outcome window; what a launch lead does after its decision moment (lead created + decision_day) is
+*deferred* by `simulator.generate` and released by the response phase — never drawn differently.
 """
 
 from __future__ import annotations
@@ -250,7 +251,6 @@ class WebGenerator:
         referrer: str | None = None,
         form_id: str | None = None,
         end: float | None = None,
-        cutoff: float | None = None,
         bot: bool = False,
     ) -> None:
         """Emit one session. With `end`, the session is placed so that it ends exactly at `end`
@@ -341,8 +341,6 @@ class WebGenerator:
                     person,
                 )  # fmt: skip
             )
-        if cutoff is not None:
-            session_hits = [h for h in session_hits if h.ts <= cutoff]
         hits.extend(session_hits)
 
     # -- populations ---------------------------------------------------------------------------
@@ -362,8 +360,6 @@ class WebGenerator:
             s = float(expit(leads.z[i]))
             consent = bool(leads.analytics_consent[i])
             created = float(leads.created[i])
-            launch = bool(leads.launch[i])
-            cutoff = created + cfg.decision_day * DAY if launch else None
             geo = self._geo()
             form = FORMS[leads.form[i]]
             tag, campaign = self.tagger.tag(channel) if channel.paid else (None, None)
@@ -421,8 +417,10 @@ class WebGenerator:
                 world.counts["second_cookie_persons"] += 1
 
             # Post-lead sessions (and a possible second form fill), emitted in time order so that
-            # ga_session_number stays chronological per cookie, as in GA4.
-            window = cfg.decision_day if launch else cfg.outcome_window_days
+            # ga_session_number stays chronological per cookie, as in GA4. Generated over the whole
+            # outcome window for every lead: what happens after a launch lead's decision moment is
+            # deferred to the response phase by `generate`, never drawn differently.
+            window = cfg.outcome_window_days
             n_post = int(rng.poisson((0.4 + 2.2 * s) * window / 60))
             plan = [(created + float(t) * DAY, None) for t in rng.uniform(0.05, window, n_post)]
             if leads.second_submission[i]:
@@ -432,11 +430,10 @@ class WebGenerator:
                 if second_form is None:
                     device_cookie = mobile if (mobile and rng.random() < 0.4) else cookie
                     pages = self._pages(1 + int(rng.poisson(0.8 + 1.2 * s)), s)
-                    self.session(start, device_cookie, consent, pages, geo, i, cutoff=cutoff)
+                    self.session(start, device_cookie, consent, pages, geo, i)
                     continue
                 pages = self._pages(int(rng.poisson(0.5)), s) + [FORM_PATH[second_form]]
-                self.session(0.0, cookie, consent, pages, geo, i, form_id=second_form,
-                             end=start, cutoff=cutoff)  # fmt: skip
+                self.session(0.0, cookie, consent, pages, geo, i, form_id=second_form, end=start)
                 web.second_ts, web.second_form = start, second_form
                 web.second_client_id = cookie.id if consent else None
                 world.counts["second_submissions"] += 1
@@ -495,11 +492,15 @@ class WebGenerator:
 class Event:
     """One contract event before rendering. `clean` = safe to corrupt/duplicate (no dirty UTM)."""
 
-    __slots__ = ("event_id", "event", "ts", "received", "source", "props", "clean", "lag")
+    __slots__ = (
+        "event_id", "event", "ts", "received", "source", "props", "clean", "lag", "person",
+    )  # fmt: skip
 
-    def __init__(self, event_id, event, ts, received, source, props, clean=True):  # fmt: skip
+    def __init__(self, event_id, event, ts, received, source, props,
+                 clean=True, person=-1):  # fmt: skip
         self.event_id, self.event, self.ts, self.received = event_id, event, ts, received
         self.source, self.props, self.clean, self.lag = source, props, clean, 0.0
+        self.person = person
 
 
 class EventFactory:
@@ -511,9 +512,10 @@ class EventFactory:
         h = f"{hi:016x}{lo:016x}"
         return f"{h[:8]}-{h[8:12]}-4{h[13:16]}-{'89ab'[int(h[16], 16) % 4]}{h[17:20]}-{h[20:32]}"
 
-    def make(self, event: str, source: str, ts: float, props: dict, clean: bool = True) -> Event:
+    def make(self, event: str, source: str, ts: float, props: dict, clean: bool = True,
+             person: int = -1) -> Event:  # fmt: skip
         received = ts + float(self.rng.uniform(0.3, 8.0))
-        return Event(self.uuid(), event, ts, received, source, props, clean)
+        return Event(self.uuid(), event, ts, received, source, props, clean, person)
 
 
 def crm_events(
@@ -557,18 +559,16 @@ def crm_events(
         }
         dirty = tag is not None and "known_variant" in (tag.source_status, tag.medium_status)
         dirty |= tag is not None and tag.source_status == "unknown"
-        out.append(events.make("lead_created", "crm", ts + 1.5, props, clean=not dirty))
+        out.append(events.make("lead_created", "crm", ts + 1.5, props, clean=not dirty, person=i))
         if primary:
             primary_id[i] = lead_id
 
     for i in range(leads.n):
         s = float(expit(leads.z[i]))
         created = float(leads.created[i])
-        # Same process for both cohorts, drawn over the whole outcome window; phase 1 only *cuts*
-        # the launch cohort at its decision moment (the rest belongs to the response phase).
-        # Drawing launch delays inside a shorter window would make pre-decision behaviour differ
-        # between training and scoring — train/serve skew planted by accident.
-        window = cfg.decision_day if leads.launch[i] else cfg.outcome_window_days
+        # One process for both cohorts, over the whole outcome window. Phase 1 defers what a launch
+        # lead does after its decision moment; drawing launch delays inside a shorter window would
+        # make pre-decision behaviour differ between training and scoring (train/serve skew).
         lead_id = primary_id[i]
         form = FORMS[leads.form[i]]
         p_demo = 0.55 if form == "demo_request" else 0.03 + 0.12 * s
@@ -578,22 +578,16 @@ def crm_events(
                 if form == "demo_request"
                 else rng.uniform(1, cfg.outcome_window_days)
             )
-            if delay <= window:
-                ts = created + float(delay) * DAY
-                meeting = iso(ts + float(rng.uniform(2, 7)) * DAY)
-                out.append(events.make("demo_booked", "crm", ts,
-                                       {"lead_id": lead_id, "meeting_at": meeting}))  # fmt: skip
+            ts = created + float(delay) * DAY
+            meeting = iso(ts + float(rng.uniform(2, 7)) * DAY)
+            props = {"lead_id": lead_id, "meeting_at": meeting}
+            out.append(events.make("demo_booked", "crm", ts, props, person=i))
         p_trial = 0.9 if form == "free_trial" else 0.05 + 0.25 * s
         if rng.random() < p_trial:
             delay = 0.01 if form == "free_trial" else float(rng.uniform(1, cfg.outcome_window_days))
-            if delay <= window:
-                plan = PLAN_BY_SIZE[leads.size[i]]
-                props = {
-                    "lead_id": lead_id,
-                    "trial_account_id": f"T{i + 1:07d}",
-                    "plan_interest": plan,
-                }
-                out.append(events.make("trial_started", "crm", created + delay * DAY, props))
+            plan = PLAN_BY_SIZE[leads.size[i]]
+            props = {"lead_id": lead_id, "trial_account_id": f"T{i + 1:07d}", "plan_interest": plan}
+            out.append(events.make("trial_started", "crm", created + delay * DAY, props, person=i))
     return out, lead_ids
 
 
@@ -614,8 +608,7 @@ def email_events(cfg: SimConfig, rng: np.random.Generator, leads: Leads,
             continue  # BAU respects consent: no consent recorded = no email
         s = float(expit(leads.z[i]))
         created = float(leads.created[i])
-        window = cfg.decision_day if leads.launch[i] else cfg.outcome_window_days
-        horizon = created + window * DAY
+        horizon = created + cfg.outcome_window_days * DAY
         address = leads.email[i].strip().lower()  # the ESP stores a normalised address
         schedule = [(created + 300.0, "onboarding", "onb_welcome")]
         for t in sends[(sends > created) & (sends <= horizon)]:
@@ -625,21 +618,25 @@ def email_events(cfg: SimConfig, rng: np.random.Generator, leads: Leads,
             seq += 1
             base = {"message_id": f"m-{seq:08d}", "campaign_id": campaign, "list": list_name,
                     "email": address}  # fmt: skip
-            out.append(events.make("email_sent", "email", sent_at, dict(base)))
+            out.append(events.make("email_sent", "email", sent_at, dict(base), person=i))
             if rng.random() < 0.15 + 0.45 * s:
                 opened = sent_at + float(rng.exponential(8 * 3600))
                 if opened <= horizon:
-                    out.append(events.make("email_opened", "email", opened, dict(base)))
+                    out.append(events.make("email_opened", "email", opened, dict(base), person=i))
                     if rng.random() < 0.08 + 0.30 * s:
                         clicked = opened + float(rng.exponential(600))
                         url = f"{SITE}{PRICING_PATH if rng.random() < s else GENERIC_PATHS[4]}"
                         if clicked <= horizon:
                             out.append(events.make("email_clicked", "email", clicked,
-                                                   {**base, "url": url}))  # fmt: skip
+                                                   {**base, "url": url}, person=i))  # fmt: skip
             if rng.random() < 0.004:
                 unsubscribed = sent_at + float(rng.uniform(60, 3600))
                 if unsubscribed <= horizon:
-                    out.append(events.make("email_unsubscribed", "email", unsubscribed, dict(base)))
+                    out.append(
+                        events.make(
+                            "email_unsubscribed", "email", unsubscribed, dict(base), person=i
+                        )
+                    )
                 break
     return out
 
@@ -666,8 +663,30 @@ def billing_events(cfg: SimConfig, rng: np.random.Generator, leads: Leads,
             "mrr_brl": MRR[plan],
             "currency": "BRL",
         }
-        out.append(events.make("subscription_started", "billing", ts, props))
+        out.append(events.make("subscription_started", "billing", ts, props, person=int(i)))
     return out, accounts
+
+
+def launch_subscriptions(rng: np.random.Generator, leads: Leads) -> list[dict[str, object]]:
+    """The subscription each launch lead *would* start if it converts (Y1 ⊇ Y0, monotone effect).
+
+    Drawn in phase 1, with the same rules as history, so the world is generated once; the response
+    phase only decides which of these happen, from the arm each lead actually got."""
+    out = []
+    for i in np.flatnonzero(leads.y1 & leads.launch):
+        plan = PLAN_BY_SIZE[leads.size[i]]
+        day = int(leads.conversion_day[i]) - float(rng.uniform(0, 0.5))
+        out.append(
+            {
+                "person_id": int(i),
+                "subscription_at": float(leads.created[i]) + day * DAY,
+                "billing_email": leads.billing_email[i],
+                "company_domain": leads.domain[i],
+                "plan": plan,
+                "mrr_brl": MRR[plan],
+            }
+        )
+    return out
 
 
 # --- ads -------------------------------------------------------------------------------------

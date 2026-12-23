@@ -61,33 +61,48 @@ had a chance to act.
 |---|---|---|
 | History | 1–9 (Jan–Sep 2025) | Everything: business as usual (newsletter only, no AI nurture), outcomes observed. **Training data for L3.** |
 | Launch cohort | 10–12 (Oct–Dec 2025) | **Phase 1** (`mos simulate`): only what each lead does in its first 7 days, up to the *decision moment*. |
-| | | **Phase 2** (`simulator.respond`, Step 4): after L3 scores and L4 assigns each lead to *treatment* or *holdout*, the world reveals `Y1` or `Y0` and emits the post-decision events. |
+| | | **Phase 2** (`mos respond`, run by `mos demo` after L4): what happened next, and the outcome of the arm each lead actually got. |
 
 ```mermaid
 sequenceDiagram
     participant W as L0 world
     participant S as Stack (L1→L4)
+    participant D as CRM · ESP (destinations)
     participant M as L5 measurement
     W->>S: phase 1 — history + launch leads up to day 7
     S->>S: L3 scores · L4 randomises treatment / holdout
-    S->>W: assignments (lead_id, arm, assigned_at)
-    W->>S: phase 2 — outcomes of the assigned arm only
-    S->>M: treated vs. holdout conversion
+    S->>D: reverse ETL — ai_* fields · ai_nurture list
+    D->>W: who is on the nurture list
+    W->>S: phase 2 — deferred activity · nurture emails · outcomes (Y1 if nurtured, else Y0)
+    S->>M: treated vs. holdout conversion (Step 5)
     W-->>M: ground truth (evaluation only)
 ```
 
-Phase 1 *truncates* the launch cohort; it never draws it differently. Trials, demos, sessions and
-emails come from the same processes as in history, cut at the decision moment. Otherwise
-pre-decision behaviour would differ between the cohorts the model is trained on and the one it
-scores (train/serve skew). A test checks that the two cohorts look alike before the decision.
+**The world is generated once.** Phase 1 generates every lead's whole 60-day behaviour. What a
+launch lead does after its decision moment (sessions, newsletter, demos, trials) is **deferred**:
+it is rendered next to the truth (`data/truth_deferred/`) and not published. The launch cohort is
+never drawn differently from history, only cut. Otherwise pre-decision behaviour would differ
+between the cohorts the model is trained on and the one it scores (train/serve skew), and a test
+checks that the two cohorts look alike before the decision.
 
 This is the property that makes the measurement honest. The stack decides **before** the outcome
-exists, as it would in production. A test enforces it: no CRM or GA4 record of a launch lead may be
-dated after that lead's decision moment.
+exists, as it would in production. A test enforces it: no CRM or GA4 record of a launch lead in the
+phase-1 delivery is dated after that lead's decision moment.
 
-**Response interface (implemented in Step 4).** `respond(assignments)` reads one row per launch
-lead, `lead_id`, `arm` (`treatment` | `holdout`) and `assigned_at`, and appends the post-decision
-events to the landing zone, ready for `mos collect`.
+**Phase 2 — the world responds** ([`respond.py`](../src/martech_os/simulator/respond.py)). It reads
+the **ESP's `ai_nurture` list in the destinations**, not the stack's intended assignments, so a
+failed sync, a consent block or a rollback is what the world sees
+([ADR 0009](adr/0009-world-reacts-to-the-destination.md)). It then publishes a later delivery next
+to phase 1's files, which it never touches:
+1. the deferred activity, unchanged (`*/response_*`, `ga4/events_*_response`);
+2. the 5-email AI nurture sequence, for leads on the list only (`email/outcome_*`);
+3. the subscriptions: **Y1** for leads on the list, **Y0** for every other launch lead
+   (`billing/outcome_*`). These subscriptions were pre-drawn in phase 1 for every potential buyer,
+   so nothing is redrawn after the decision.
+
+It writes `_response_manifest.json`, which L1 loads, and from then on L2 shows the launch outcomes.
+It also records what it realised (`realised_assignment`) in the truth. Running it twice gives the
+same files.
 
 ## Calibration at `full` scale (seed 42)
 
@@ -98,7 +113,9 @@ events to the landing zone, ready for `mos collect`.
 | Baseline conversion, history | 7.04 % |
 | True effect, expected (ATE) | +2.75 p.p. |
 | True effect, this sample (SATE) | +2.66 p.p. |
-| Records written | 1.53 M in 481 files (87 MB gzipped) |
+| Records written | Phase 1: 1.53 M in 481 files (87 MB gzipped) · phase 2: 214 k in 163 files |
+| Randomised by L4 (consented, no unsubscribe before the decision, first form not quarantined) | 12,532: 8,772 nurture / 3,760 holdout |
+| True effect on exactly those leads (the L5 target) | **+2.81 p.p.** (expected +2.78 p.p.) |
 
 **Power check for the Step 5 pre-registration.** With 12,740 eligible leads, the 95 % confidence
 interval of the effect is about **±1.15 p.p. with a 20 % holdout** and **±1.02 p.p. with a 30 %
@@ -134,6 +151,8 @@ The **ground truth** goes to a separate file, `data/truth.duckdb`:
 | `lead_outcomes` | Per person: cohort, channel, intent, `p0`, `τ`, `p1`, `U`, `Y0`, `Y1`, conversion day, decision moment |
 | `identity_map` | Person → every record that belongs to them (CRM lead ids, GA4 client ids, billing accounts), with a `detail` (primary / repeat lead, primary / second device) — the answer key for identity resolution |
 | `persons` | Who is behind every person id: `lead`, `anonymous` visitor or `bot` — the answer key for the bot filter |
+| `launch_subscriptions` | The subscription each launch lead *would* start if it converts (drawn in phase 1) |
+| `realised_assignment` | Written by phase 2: who was on the nurture list and the outcome they realised |
 | `trap_ledger` | Exact planted count per (source, trap, detail) |
 | `summary`, `world_config` | Headline numbers and the config that produced them |
 

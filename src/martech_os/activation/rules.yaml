@@ -1,0 +1,41 @@
+# Write-back rules — the contract between the warehouse and the systems the business runs on.
+#
+# Article pitfall: "Overwriting the CRM." The stack may only write the fields listed under
+# `writable` — any other field is owned by a person or another system, and an attempt to write it
+# raises an error before anything is sent. Every sync is a logged batch (before → after per field),
+# idempotent (a second run changes nothing) and reversible (`mos activate --rollback <batch>`).
+
+version: 1
+
+experiment:
+  name: ai_nurture_launch_2025q4
+  population: launch-cohort leads eligible for nurture (marketing consent, no unsubscribe before the decision)
+  holdout_share: 0.30          # pre-registered (docs/experiment-design.md); power check in Step 1
+  stratify_by: score_decile    # balance within each decile → effect by decile is estimable
+  salt: caixaflow-ai-nurture-2025q4   # assignment = order of sha256(salt:lead_id) within stratum
+
+destinations:
+  crm:
+    object: leads
+    key: lead_id
+    owner: sales-ops
+    writable:                  # dedicated fields, created for the stack
+      - ai_lead_score
+      - ai_score_decile
+      - ai_score_reasons
+      - ai_scored_at
+      - ai_nurture_arm
+      - ai_model_version
+    protected:                 # owned by sales — never written by the stack
+      - email
+      - company_name
+      - owner
+      - lifecycle_stage
+      - sales_notes
+
+  esp:
+    object: list_members
+    list: ai_nurture
+    owner: lifecycle-marketing
+    add_when: arm == treatment
+    consent_gate: latest explicit marketing consent is yes and no unsubscribe — re-checked at send time

@@ -32,7 +32,8 @@ def test_demo_runs_end_to_end(tmp_path, monkeypatch):
     result = runner.invoke(app, ["demo"])
 
     assert result.exit_code == 0, result.output
-    assert "4 ok" in result.output and "0 failed" in result.output  # L0–L3 implemented
+    assert "5 ok" in result.output and "0 failed" in result.output  # L0–L4 implemented
+    assert "the loop closes" in result.output and "L0 respond" in result.output
     assert "Scorecard" in result.output and "identity: lead records" in result.output
     warehouse = tmp_path / "warehouse.duckdb"
     assert warehouse.exists(), "the transform layer should build the DuckDB warehouse"
