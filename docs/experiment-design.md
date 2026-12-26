@@ -2,6 +2,8 @@
 
 > Written **before** any outcome was analysed. Step 5 (L5) runs exactly this analysis; anything
 > added later is reported separately as exploratory.
+>
+> **Results:** [docs/results.md](results.md).
 
 ## Question
 Does the AI-driven nurture sequence **cause** more new leads to start a paid subscription within
@@ -46,6 +48,17 @@ Does the AI-driven nurture sequence **cause** more new leads to start a paid sub
 - **Scale the nurture** if the lower bound of the 95% CI is above 0.
 - **Target it** to the deciles whose effect is clearly positive, if the heterogeneity analysis
   shows a gradient.
+  - *Made operational before running the analysis code (Step 5):* "clearly positive" means the
+    decile's effect is above 0 with at least 80% one-sided confidence (z > 0.84).
+  - A decile holds about 1,250 leads, so a 95% bar would almost never fire. The cost of nurturing a
+    decile with no effect is a few emails, while missing a responsive one costs conversions.
+  - The recommendation is compared with "nurture everyone" and "nurture the top of the score
+    (deciles 1–3)". It goes into the decision memo; changing the activation rules stays a human
+    decision.
+  - *Added after a first run of the analysis code had shown the decile table (disclosed, not
+    pre-registered):* "shows a gradient" is tested with Cochran's Q across the ten decile effects
+    at α = 0.05. It is the standard test for the question the plan asks, and the
+    [results](results.md) report it as such.
 
 ## Not allowed
 - Peeking at the outcome before this document was committed.

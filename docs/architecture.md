@@ -59,9 +59,10 @@ The layer registry in `src/martech_os/layers.py` is the single source of truth f
 |---|---|---|
 | `tracking/` (committed) | humans (`tracking_plan.yaml`, `utm_vocabulary.yaml`) → `mos contracts generate` (`contracts/`) | L0 (to emit valid data), L1 (to validate) |
 | `data/landing/` | L0 — source exports, as the tools would deliver them | L1 |
-| `data/warehouse.duckdb` | L1 (`raw` schema), L2 (dbt models), L3–L4 | L2–L5, dashboard |
+| `data/warehouse.duckdb` | L1 (`raw` schema), L2 (dbt models), L3–L4, L5 (`measurement` schema) | L2–L5, dashboard |
 | `data/destinations.duckdb` | L4 (reverse ETL): CRM `ai_*` fields, ESP `ai_nurture` list | L0 phase 2 (the world reacts to the list), scorecard |
-| `data/truth.duckdb` + `data/truth_deferred/` | L0 only (phase 1; phase 2 records what it realised) | L0 and the measurement layer's evaluation only — `mos scorecard` today, L5 later (architecture test) |
+| `data/truth.duckdb` + `data/truth_deferred/` | L0 only (phase 1; phase 2 records what it realised) | L0 and the measurement layer's evaluation only — the scorecard and the memo charts' reference line; the analysis itself never (architecture tests) |
+| `data/reports/` | L5 — the decision memo and its charts | people ([committed full-scale copy](results.md)) |
 
 ## The anchor use case, end to end
 
@@ -74,8 +75,8 @@ Adapted from the article's own walk-through ("the model is one step in seven"):
 | 3 | Score | L3 | A calibrated propensity model reads behaviour *before the decision moment* (point-in-time dbt features) and writes a score, decile and reason codes per lead to `ml.lead_scores` ([model card](model-card.md)). |
 | 4 | Sync | L3 → L4 | Scores are written to dedicated CRM fields and to the email tool, under write-back rules. |
 | 5 | Act | L4 | Eligible, consented leads get the AI nurture sequence; a randomised holdout gets the standard path. |
-| 6 | Measure | L5 | Conversion of treated vs. holdout leads, against a pre-registered analysis plan. |
-| 7 | Feed back | L5 → L1/L3 | Outcomes become training data for the next model version. |
+| 6 | Measure | L5 | Conversion of treated vs. holdout leads, against a pre-registered analysis plan: checks, stratified estimate, effect by decile, the naive numbers beside it ([results](results.md)). |
+| 7 | Feed back | L5 → L3/L4 | A versioned targeting recommendation for L4 (applied after human sign-off), and a retraining set that flags which outcomes may stand for "untreated". |
 
 ## Design principles
 

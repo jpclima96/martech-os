@@ -83,7 +83,9 @@ form", "viewed pricing 5×" or "came from paid search".
 1. **Propensity is not uplift.** The score ranks who would buy *without* help. In this world the
    AI nurture helps the persuadable middle most. The true uplift by score decile, from the top
    decile down, is 2.5 · 3.1 · 3.2 · 3.2 · 3.1 · 2.9 · 2.8 · 2.6 · 2.3 · 2.1 p.p. **Targeting the
-   top decile is not the best use of nurture.** L5 measures this with a randomised holdout.
+   top decile is not the best use of nurture.** L5 measured it with a randomised holdout: the
+   effect is present in every decile and no gradient is detectable, so nurturing only the top
+   would give up more than half the extra customers ([results](results.md)).
 2. **Consent shapes the data.** Leads without analytics consent have no web features (18% of GA4
    rows are cookieless). Their scores lean on profile and CRM signals.
 3. **Collinear behaviour features.** Sessions, page views and active days move together, so
@@ -101,4 +103,5 @@ form", "viewed pricing 5×" or "came from paid search".
   cohort. Retrain if AUC drops by more than 0.05, or if calibration drifts by more than 2 p.p. in
   any decile.
 - **Never** retrain on treated leads without accounting for treatment: their outcomes include the
-  nurture's effect.
+  nurture's effect. `measurement.retraining_set` flags the leads whose outcomes may stand
+  for "untreated" (`usable_as_untreated`: holdout and non-eligible).

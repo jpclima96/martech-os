@@ -23,7 +23,7 @@ setup-app: setup  ## Also install the dashboard dependencies (Streamlit)
 demo:  ## Run the full pipeline (MOS_SCALE=full|small|tiny, default full)
 	$(BIN)/mos demo
 
-scorecard:  ## Compare L1–L2 output with the simulator's planted truth
+scorecard:  ## Grade every layer (L1–L5) against the simulator's planted truth
 	$(BIN)/mos scorecard
 
 contracts:  ## Regenerate contracts, docs/tracking-plan.md and the UTM seed from tracking/

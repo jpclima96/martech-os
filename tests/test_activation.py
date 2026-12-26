@@ -16,32 +16,6 @@ from martech_os.activation.assign import Experiment, assign, candidates
 from martech_os.activation.sync import WriteBackViolation, check_writable, rollback, sync
 
 
-@pytest.fixture(scope="module")
-def loop(tmp_path_factory):
-    from martech_os.activation import run as activate
-    from martech_os.collection import run as collect
-    from martech_os.scoring import run as score
-    from martech_os.simulator import run as simulate
-    from martech_os.simulator.respond import run as respond
-    from martech_os.warehouse import run as transform
-
-    root = tmp_path_factory.mktemp("loop")
-    state = {}
-    with data_env(root):
-        for step in (simulate, collect, transform, score, activate):
-            result = step()
-            assert result.status == "ok", result.detail
-        world = World(root)
-        state["labels_before"] = world.warehouse(
-            "select count(converted_60d) from marts.fct_experiment"
-        )[0][0]
-        for step in (respond, collect, transform):
-            result = step()
-            assert result.status == "ok", result.detail
-    state["world"] = world
-    return state
-
-
 @pytest.fixture
 def copy(loop, tmp_path):
     """The loop's warehouse and destinations, copied so a test may change them."""

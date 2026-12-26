@@ -1,10 +1,10 @@
-"""Scorecard: how well the stack's data layers recovered the world the simulator planted.
+"""Scorecard: how well the stack recovered the world the simulator planted.
 
-The pipeline never reads the ground truth. This module is the one place that compares what L1 and
-L2 produced with what the simulator knows: every planted defect, every person behind every record,
-every true outcome. A check either *passes* (the stack did what it must — e.g. quarantine exactly
-what was planted) or is *informational* (a known, documented limit — e.g. a second device can't be
-linked without a login).
+The pipeline never reads the ground truth. This module is the one place that compares what each
+layer (L1–L5) produced with what the simulator knows: every planted defect, every person behind
+every record, every true outcome, every lead's potential outcomes. A check either *passes* (the
+stack did what it must — e.g. quarantine exactly what was planted, or cover the true effect) or is
+*informational* (a known, documented limit — e.g. a second device can't be linked without a login).
 """
 
 from __future__ import annotations
@@ -461,6 +461,99 @@ def _activation(data: _Data) -> list[Check]:
     ]
 
 
+def _measurement(data: _Data) -> list[Check]:
+    """L5 graded against the truth: does the interval cover the effect the world really had?
+
+    The analysis never saw the truth; here its outputs (`measurement.*`) meet the potential
+    outcomes Y1/Y0 of every randomised lead."""
+    has_estimates = data.one(
+        "select count(*) from information_schema.tables "
+        "where table_schema = 'measurement' and table_name = 'estimates'"
+    )
+    if not has_estimates:
+        return []
+    estimates = {
+        method: (effect, low, high, se)
+        for method, effect, low, high, se in data.rows(
+            "select method, effect, ci_low, ci_high, se from wh.measurement.estimates"
+        )
+    }
+    truth = data.rows("""
+        select e.score_decile, count(*), avg(o.y1::int - o.y0::int), avg(o.tau)
+        from wh.marts.fct_experiment as e
+        join truth.lead_outcomes as o on o.primary_lead_id = e.lead_id
+        where e.arm in ('treatment', 'holdout')
+        group by 1 order by 1""")
+    n = np.array([r[1] for r in truth], dtype=float)
+    sate_by_decile = np.array([r[2] for r in truth], dtype=float)
+    tau_by_decile = dict(zip((int(r[0]) for r in truth), (float(r[3]) for r in truth), strict=True))
+    sate = float((n * sate_by_decile).sum() / n.sum())
+
+    effect, low, high, se = estimates["stratified"]
+    plain_se = estimates["difference in means"][3]
+    adjusted_se = estimates["adjusted (Lin, HC2)"][3]
+    deciles = data.rows(
+        "select score_decile, effect, ci_low, ci_high from wh.measurement.effects_by_decile "
+        "order by score_decile"
+    )
+    covered = sum(lo <= s <= hi for (_, _, lo, hi), s in zip(deciles, sate_by_decile, strict=True))
+    rho = spearmanr([d[1] for d in deciles], sate_by_decile).statistic
+
+    # Every policy re-evaluated on the true uplift — the measured gain of an effect-selected set is
+    # inflated by the selection itself (winner's curse).
+    policies = data.rows(
+        "select policy, deciles, nurtured_leads, incremental_conversions, recommended "
+        "from wh.measurement.targeting_policy"
+    )
+    eligible = dict(zip((int(r[0]) for r in truth), n, strict=True))
+
+    def true_gain(spec: str) -> float:
+        chosen = [int(d) for d in spec.split(", ") if d.isdigit()]
+        return sum(tau_by_decile[d] * eligible[d] for d in chosen)
+
+    gains = {name: true_gain(spec) for name, spec, *_ in policies}
+    recommended = next(row for row in policies if row[4])
+    top = next(row for row in policies if row[1] == "1, 2, 3")
+    label = {name: "everyone" if spec.count(",") == 9 else "top 1–3" if spec == "1, 2, 3"
+             else "selected" for name, spec, *_ in policies}  # fmt: skip
+    summary = " · ".join(
+        f"{label[name]} {gains[name]:.0f} (measured {measured:.0f})"
+        for name, _, _, measured, _ in policies
+    )
+    return [
+        Check(
+            "L5 measure",
+            "95% CI covers the true effect",
+            f"estimate {100 * effect:+.2f} p.p. [{100 * low:+.2f}, {100 * high:+.2f}] vs SATE "
+            f"{100 * sate:+.2f} p.p. · error {100 * (effect - sate):+.2f} p.p. "
+            f"({(effect - sate) / se:+.1f} SE)",
+            low <= sate <= high,
+        ),
+        Check(
+            "L5 measure",
+            "variance reduction",
+            f"SE {1 - se / plain_se:.1%} smaller than a plain difference (stratified) · "
+            f"{1 - adjusted_se / plain_se:.1%} (Lin/HC2) — the score already carries the "
+            "covariates' signal",
+            None,
+        ),
+        Check(
+            "L5 measure",
+            "effect by decile vs true uplift",
+            f"{covered}/{len(deciles)} decile CIs cover the decile's true effect · Spearman ρ = "
+            f"{rho:+.2f} (true uplift ranges {100 * min(tau_by_decile.values()):.1f}–"
+            f"{100 * max(tau_by_decile.values()):.1f} p.p.: little gradient to find)",
+            None,
+        ),
+        Check(
+            "L5 measure",
+            "recommended policy vs top of score",
+            f"true incremental conversions: {summary} · recommended: {label[recommended[0]]}",
+            gains[recommended[0]] >= gains[top[0]],
+        ),
+    ]
+
+
 def available() -> bool:
     """Both the warehouse and the simulator's truth file exist."""
     return config.warehouse_path().exists() and config.truth_path().exists()
@@ -478,6 +571,7 @@ def build(warehouse: Path | None = None, truth: Path | None = None) -> list[Chec
             + _labels(data)
             + _scoring(data)
             + _activation(data)
+            + _measurement(data)
         )
     finally:
         data.close()

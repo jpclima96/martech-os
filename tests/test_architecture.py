@@ -19,3 +19,12 @@ def test_only_the_simulator_and_measurement_can_see_the_truth():
         text = path.read_text(encoding="utf-8")
         offenders += [f"{rel}: {marker}" for marker in MARKERS if marker in text]
     assert offenders == []
+
+
+def test_the_analysis_itself_never_reads_the_truth():
+    """Inside L5, only the evaluation (scorecard) and the charts' reference line may: the estimate
+    and the targeting recommendation must come from the warehouse alone."""
+    measurement = Path(martech_os.__file__).parent / "measurement"
+    for name in ("analysis.py", "feedback.py", "__init__.py"):
+        text = (measurement / name).read_text(encoding="utf-8")
+        assert not [m for m in (*MARKERS, "as truth", "truth_deferred") if m in text], name
